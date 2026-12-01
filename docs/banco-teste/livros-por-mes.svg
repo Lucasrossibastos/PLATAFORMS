@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" font-family="Arial, sans-serif" role="img" aria-label="Livros terminados por mês: janeiro 3, fevereiro 5, março 4, abril 6, maio 2, junho 4">
+  <rect width="520" height="300" fill="#ffffff"/>
+  <text x="260" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2937">Livros terminados por mês</text>
+  <g stroke="#e5e7eb" stroke-width="1">
+    <line x1="60" y1="250" x2="500" y2="250" stroke="#9ca3af"/>
+    <line x1="60" y1="216" x2="500" y2="216"/><line x1="60" y1="182" x2="500" y2="182"/><line x1="60" y1="148" x2="500" y2="148"/>
+    <line x1="60" y1="114" x2="500" y2="114"/><line x1="60" y1="80" x2="500" y2="80"/><line x1="60" y1="46" x2="500" y2="46"/>
+  </g>
+  <g font-size="12" fill="#6b7280" text-anchor="end">
+    <text x="52" y="254">0</text><text x="52" y="220">1</text><text x="52" y="186">2</text><text x="52" y="152">3</text>
+    <text x="52" y="118">4</text><text x="52" y="84">5</text><text x="52" y="50">6</text>
+  </g>
+  <g fill="#3b6fd8">
+    <rect x="78" y="148" width="44" height="102" rx="4"/>
+    <rect x="150" y="80" width="44" height="170" rx="4"/>
+    <rect x="222" y="114" width="44" height="136" rx="4"/>
+    <rect x="294" y="46" width="44" height="204" rx="4"/>
+    <rect x="366" y="182" width="44" height="68" rx="4"/>
+    <rect x="438" y="114" width="44" height="136" rx="4"/>
+  </g>
+  <g font-size="13" fill="#374151" text-anchor="middle">
+    <text x="100" y="270">jan</text><text x="172" y="270">fev</text><text x="244" y="270">mar</text>
+    <text x="316" y="270">abr</text><text x="388" y="270">mai</text><text x="460" y="270">jun</text>
+  </g>
+  <g font-size="13" font-weight="700" fill="#1f2937" text-anchor="middle">
+    <text x="100" y="142">3</text><text x="172" y="74">5</text><text x="244" y="108">4</text>
+    <text x="316" y="40">6</text><text x="388" y="176">2</text><text x="460" y="108">4</text>
+  </g>
+</svg>
