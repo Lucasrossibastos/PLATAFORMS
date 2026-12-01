@@ -7,16 +7,18 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Bell, CheckCircle2, ChevronDown, Moon, NotebookPen, RotateCcw, Sun } from "lucide-react";
+import { Bell, CheckCircle2, ChevronDown, ImagePlus, Moon, NotebookPen, RotateCcw, Sun } from "lucide-react";
 import { useApp } from "../../state/AppContext.jsx";
 import { useAcao, useAlunos, useBoasVindas, useConfigTextos, useModelos, useTextosDeTodos, useTodosPlanos } from "../../state/hooks.js";
 import { MENU_ALUNO } from "../../navegacao.js";
 import { BOAS_VINDAS_PADRAO } from "../../data/semente.js";
 import {
-  COR_DESTAQUE_PADRAO, CORES_SUGERIDAS, GRUPOS, TELAS, TEXTOS, VARIAVEIS, ehCor, grupoDaJornada, origemDe, preencher, primeiroNome, saudacao, textoDe,
+  COR_DESTAQUE_PADRAO, CORES_SUGERIDAS, ESCOLHA_PADRAO, GRUPOS, GRUPOS_GLOBAIS, TELAS, TEXTOS, VARIAVEIS, ehCor, grupoDaJornada, origemDe, preencher, primeiroNome, saudacao, textoDe,
 } from "../../textos.js";
 import { Botao, Campo, Carregando, Frase, Marca } from "../../ui/ui.jsx";
 import { FotoProfessor } from "../Login.jsx";
+import { CartaoEscolha } from "../Escolha.jsx";
+import { comprimirImagem } from "../../state/arquivos.js";
 import { PlacarAluno } from "../aluno/Placar.jsx";
 
 const Ctx = createContext(null);
@@ -59,7 +61,7 @@ function Editavel({ chave }) {
     <span
       role="button" tabIndex={bloqueado ? -1 : 0} aria-disabled={bloqueado || undefined}
       className={`editavel${proprio ? " editavel--proprio" : ""}${bloqueado ? " editavel--bloqueado" : ""}`}
-      title={bloqueado ? "A tela de login é a mesma para todos: edite em “Todos os alunos”." : `${def.rotulo}: clique para editar${proprio ? " (personalizado aqui)" : ` (herdado ${NOME_ORIGEM[c.origem(chave)]})`}`}
+      title={bloqueado ? "Esta tela é a mesma para todos: edite em “Todos os alunos”." : `${def.rotulo}: clique para editar${proprio ? " (personalizado aqui)" : ` (herdado ${NOME_ORIGEM[c.origem(chave)]})`}`}
       onClick={abrir} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(); } }}
     >
       {def.tipo === "titulo" ? <Frase texto={texto} /> : texto || <em className="editavel-vazio">(vazio)</em>}
@@ -103,6 +105,31 @@ function PreviaLogin({ cor, hero }) {
             <FotoProfessor hero={hero} />
           </aside>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- réplica da escolha da plataforma ---------- */
+
+function PreviaEscolha({ aparencia, tema }) {
+  const cartao = (k) => ({
+    qual: k, cor: aparencia[k].cor, foto: aparencia[k].foto, selo: <Editavel chave="escolha.bloqueado" />,
+    linha1: <Editavel chave={`escolha.${k}.linha1`} />, linha2: <Editavel chave={`escolha.${k}.linha2`} />, texto: <Editavel chave={`escolha.${k}.texto`} />,
+  });
+  return (
+    <div className="previa-moldura" data-theme={tema}>
+      <div className="escolha escolha--previa">
+        <header className="escolha-topo"><Marca /></header>
+        <main className="escolha-main">
+          <h1><Editavel chave="escolha.titulo" /></h1>
+          <p className="escolha-sub"><Editavel chave="escolha.texto" /></p>
+          <div className="escolha-cartoes">
+            <CartaoEscolha {...cartao("mentoria")} />
+            <CartaoEscolha {...cartao("banco")} bloqueado />
+          </div>
+          <p className="previa-legenda">À direita, como fica um cartão com cadeado (o aluno do plano só banco vê o Aprova+ assim).</p>
+        </main>
       </div>
     </div>
   );
@@ -231,6 +258,7 @@ export default function EditorTextos() {
   const [tema, setTema] = useState("light");
   const [rascunho, setRascunho] = useState(null);
   const [corLogin, setCorLogin] = useState(null);
+  const [escolha, setEscolha] = useState(null); // aparência dos cartões da escolha (cor e foto)
   const [aviso, setAviso] = useState("");
   const { executar, ocupado, erro } = useAcao();
 
@@ -246,12 +274,17 @@ export default function EditorTextos() {
   }, [config, doAluno, alvo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { setRascunho(camadaSalva ? { ...camadaSalva } : null); setAviso(""); }, [camadaSalva]);
+  const escolhaSalva = useMemo(() => {
+    const e = config?.escolha || {};
+    return Object.fromEntries(["mentoria", "banco"].map((k) => [k, { cor: e[k]?.cor || ESCOLHA_PADRAO[k].cor, foto: e[k]?.foto || null }]));
+  }, [config]);
   useEffect(() => { if (config) setCorLogin(config.corDestaque || COR_DESTAQUE_PADRAO); }, [config]);
-  if (!config || !doAluno || !alunos || !modelos || !planos || !rascunho || !ind) return <Carregando />;
+  useEffect(() => { setEscolha(escolhaSalva); }, [escolhaSalva]);
+  if (!config || !doAluno || !alunos || !modelos || !planos || !rascunho || !ind || !escolha) return <Carregando />;
 
   // o que vale abaixo da camada atual (o que o texto "herda")
   const herdado = (k) => {
-    if (TEXTOS[k].grupo === "inicial" || escopo.tipo === "geral") return escopo.tipo === "geral" ? TEXTOS[k].padrao : textoDe({ geral: config.geral }, k);
+    if (GRUPOS_GLOBAIS.includes(TEXTOS[k].grupo) || escopo.tipo === "geral") return escopo.tipo === "geral" ? TEXTOS[k].padrao : textoDe({ geral: config.geral }, k);
     if (escopo.tipo === "grupo") return textoDe({ geral: config.geral }, k);
     return textoDe(config, k, contextoAluno || {});
   };
@@ -276,13 +309,14 @@ export default function EditorTextos() {
     bruto: (k) => rascunho[k] ?? herdado(k),
     efetivo: (k) => (String(rascunho[k] ?? "").trim() ? rascunho[k] : herdado(k)),
     proprio: (k) => !!String(rascunho[k] ?? "").trim(),
-    bloqueado: (k) => TEXTOS[k].grupo === "inicial" && escopo.tipo !== "geral",
+    bloqueado: (k) => GRUPOS_GLOBAIS.includes(TEXTOS[k].grupo) && escopo.tipo !== "geral",
   };
 
   const limpo = (o) => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => String(v ?? "").trim()).sort()));
-  const alterado = limpo(rascunho) !== limpo(camadaSalva) || (escopo.tipo === "geral" && corLogin !== (config.corDestaque || COR_DESTAQUE_PADRAO));
+  const alterado = limpo(rascunho) !== limpo(camadaSalva)
+    || (escopo.tipo === "geral" && (corLogin !== (config.corDestaque || COR_DESTAQUE_PADRAO) || JSON.stringify(escolha) !== JSON.stringify(escolhaSalva)));
   const salvar = () => executar(async () => {
-    await s.textos.salvar(escopo, rascunho, escopo.tipo === "geral" ? { corDestaque: corLogin } : {});
+    await s.textos.salvar(escopo, rascunho, escopo.tipo === "geral" ? { corDestaque: corLogin, escolha } : {});
     setAviso("Salvo. Quem abrir a plataforma já vê a versão nova.");
   });
 
@@ -298,6 +332,7 @@ export default function EditorTextos() {
   const ondeFica = (k) => {
     const def = TEXTOS[k];
     if (def.grupo === "inicial") return "Tela de login";
+    if (def.grupo === "escolha") return "Escolha da plataforma";
     if (def.grupo === "menu") return "Menu";
     return def.tela ? TELAS.find((x) => x.id === def.tela)?.nome : "Painel";
   };
@@ -322,12 +357,47 @@ export default function EditorTextos() {
 
       <div className="editor-telas" role="tablist" aria-label="Tela da réplica">
         <button type="button" role="tab" className="filtro" aria-selected={tela === "login"} onClick={() => setTela("login")}>Tela de login</button>
+        <button type="button" role="tab" className="filtro" aria-selected={tela === "escolha"} onClick={() => setTela("escolha")}>Escolha da plataforma</button>
         <span className="editor-telas-sep" aria-hidden="true" />
         {TELAS.map((x) => <button key={x.id} type="button" role="tab" className="filtro" aria-selected={tela === x.id} onClick={() => setTela(x.id)}>{x.nome}</button>)}
       </div>
 
       <div className="editor-ajustes">
-        {tela === "login" ? (
+        {tela === "escolha" ? (
+          escopo.tipo === "geral" ? (
+            <>
+              {["mentoria", "banco"].map((k) => (
+                <div key={k} className="editor-ajuste">
+                  <span className="rotulo">{k === "mentoria" ? "Cartão do Aprova+" : "Cartão do banco de questões"}: cor e foto</span>
+                  <Cores valor={escolha[k].cor} aoEscolher={(c) => { setAviso(""); setEscolha((x) => ({ ...x, [k]: { ...x[k], cor: c } })); }} />
+                  <div className="editor-foto">
+                    <label className="btn btn--vidro btn--sm"><ImagePlus aria-hidden="true" />{escolha[k].foto ? "Trocar foto" : "Enviar foto"}
+                      <input type="file" accept="image/*" className="sr-only" onChange={async (e) => {
+                        const arq = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!arq) return;
+                        await executar(async () => { const ref = await s.textos.enviarImagem(await comprimirImagem(arq, 1200, 0.85)); setAviso(""); setEscolha((x) => ({ ...x, [k]: { ...x[k], foto: ref } })); });
+                      }} />
+                    </label>
+                    {escolha[k].foto && <Botao variante="texto" tamanho="sm" onClick={() => setEscolha((x) => ({ ...x, [k]: { ...x[k], foto: null } }))}>Tirar foto</Botao>}
+                  </div>
+                </div>
+              ))}
+              <div className="editor-ajuste">
+                <span className="rotulo">Ver a réplica no tema</span>
+                <div className="filtros filtros--compacto" role="group" aria-label="Tema da réplica">
+                  <button type="button" className="filtro" aria-pressed={tema === "light"} onClick={() => setTema("light")}>Claro</button>
+                  <button type="button" className="filtro" aria-pressed={tema === "dark"} onClick={() => setTema("dark")}>Escuro</button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="aviso" role="note">
+              {GRUPOS.find((g) => g.id === "escolha").descricao} Para mudar, escolha “Todos os alunos”.{" "}
+              <Botao variante="texto" tamanho="sm" onClick={() => setAlvo("geral")}>Editar para todos</Botao>
+            </p>
+          )
+        ) : tela === "login" ? (
           escopo.tipo === "geral" ? (
             <div className="editor-ajuste">
               <span className="rotulo">Cor do destaque da frase</span>
@@ -363,7 +433,8 @@ export default function EditorTextos() {
         Clique em qualquer texto com contorno pontilhado para reescrever.
         <span className="editavel editavel--proprio editavel--amostra">Fundo amarelo</span> = personalizado para {nomeCamada}; o resto é herdado.
       </p>
-      {tela === "login"
+      {tela === "escolha" ? <PreviaEscolha aparencia={escolha} tema={tema} />
+        : tela === "login"
         ? <PreviaLogin cor={corLogin} hero={(boasVindas || BOAS_VINDAS_PADRAO).hero || {}} />
         : <PreviaPainel tela={tela} tema={tema} cor={corPainel} nome={nome} hero={(boasVindas || BOAS_VINDAS_PADRAO).hero || {}} />}
 
@@ -386,7 +457,7 @@ export default function EditorTextos() {
           <span>{erro ? erro.message : alterado ? "Alterações não salvas." : aviso}</span>
           {alterado && (
             <>
-              <Botao variante="vidro" tamanho="sm" onClick={() => { setRascunho({ ...camadaSalva }); setCorLogin(config.corDestaque || COR_DESTAQUE_PADRAO); }}>Descartar</Botao>
+              <Botao variante="vidro" tamanho="sm" onClick={() => { setRascunho({ ...camadaSalva }); setCorLogin(config.corDestaque || COR_DESTAQUE_PADRAO); setEscolha(escolhaSalva); }}>Descartar</Botao>
               <Botao variante="solido" tamanho="sm" disabled={ocupado} onClick={salvar}>Salvar</Botao>
             </>
           )}

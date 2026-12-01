@@ -166,6 +166,12 @@ export function servicoRedacao(ctx) {
    textosAluno/{uid}:    { textos: {chave: texto} }   (privado: só o aluno e o moderador leem)
    config/boasVindas:    { hero, blocos }             (público: aparece no login) */
 
+// cartões da escolha: só cor #rrggbb e foto como referência de arquivo
+const limparEscolha = (e) => Object.fromEntries(["mentoria", "banco"].map((k) => [k, {
+  cor: ehCor(e?.[k]?.cor) ? e[k].cor : null,
+  foto: typeof e?.[k]?.foto === "string" && e[k].foto ? e[k].foto : null,
+}]));
+
 export function servicoTextos(ctx) {
   const { repo } = ctx;
   // campo vazio = herdar; cor só em #rrggbb
@@ -190,7 +196,8 @@ export function servicoTextos(ctx) {
         return;
       }
       const atual = (await repo.obter("config", "textos")) || {};
-      const novo = { geral: atual.geral || {}, porGrupo: atual.porGrupo || {}, corDestaque: atual.corDestaque || null, ...extras };
+      const novo = { geral: atual.geral || {}, porGrupo: atual.porGrupo || {}, corDestaque: atual.corDestaque || null, escolha: atual.escolha || null, ...extras };
+      if (extras.escolha) novo.escolha = limparEscolha(extras.escolha);
       if (escopo.tipo === "geral") novo.geral = limpar(textos);
       else if (escopo.tipo === "grupo") {
         if (!/^(jornada|vestibular|curso):/.test(escopo.grupo || "")) throw new ErroDados("Grupo inválido.");

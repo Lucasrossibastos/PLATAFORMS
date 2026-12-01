@@ -42,5 +42,15 @@ export const MENU_MODERADOR = {
   },
 };
 
+/* Banco de questões: aberto a quem tem o plano completo ou o só banco. */
+export const MENU_BANCO = {
+  topo: [
+    { k: "inicio", label: "Início", icone: House },
+    { k: "questoes", label: "Questões", icone: FileQuestion },
+    { k: "desempenho", label: "Meu desempenho", icone: TrendingUp },
+  ],
+  extra: { label: "Mais", itens: [] },
+};
+
 export const todosDoMenu = (menu) => [...menu.topo, ...menu.extra.itens];
 export const baseDoPapel = (role) => (role === "moderador" ? "/moderador" : "/aluno");

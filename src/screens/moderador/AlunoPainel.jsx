@@ -4,6 +4,7 @@ import {
   ArrowLeft, BookOpen, ClipboardList, History, LayoutDashboard, ListChecks, PenLine, Repeat, Replace, TrendingUp, Trash2, TriangleAlert, UserCog,
 } from "lucide-react";
 import { useApp } from "../../state/AppContext.jsx";
+import { ASSINATURAS, acessoDe, nomeDaAssinatura } from "../../core/acesso.js";
 import { errosDeCampo, useAcao, useModelos, usePlanosAnteriores } from "../../state/hooks.js";
 import { useVisaoAluno } from "../../state/aluno.js";
 import { fmtMin } from "../../core/nucleo.js";
@@ -69,6 +70,7 @@ function VisaoGeral({ v }) {
             <dt>Vestibular</dt><dd>{ind.nomeVestibular(a.vestibularId)}{a.cursoId ? ` · ${ind.nomeCurso(a.cursoId)}` : ""}</dd>
             {a.turma && <><dt>Turma</dt><dd>{a.turma}</dd></>}
             {a.dataProva && <><dt>Prova</dt><dd>{fmtDataLonga(a.dataProva)}</dd></>}
+            <dt>Plano</dt><dd>{nomeDaAssinatura(acessoDe(a, v.hoje).assinatura)}{a.assinaturaAte ? ` · até ${fmtDataLonga(a.assinaturaAte)}` : ""}{acessoDe(a, v.hoje).expirado ? " (vencido)" : ""}</dd>
             <dt>Último acesso</dt><dd>{a.ultimoAcessoEm ? quando(a.ultimoAcessoEm) : "nunca entrou"}</dd>
           </dl>
         </section>
@@ -163,6 +165,34 @@ function Registros({ v }) {
   );
 }
 
+/* O plano contratado: completo (Aprova+ e banco) ou só o banco, e até quando. */
+function PlanoDoAluno({ a }) {
+  const { s, hoje } = useApp();
+  const [f, setF] = useState({ assinatura: acessoDe(a, hoje).assinatura, assinaturaAte: a.assinaturaAte || "" });
+  const [ok, setOk] = useState("");
+  const { executar, ocupado, erro } = useAcao();
+  const erros = errosDeCampo(erro);
+  return (
+    <section className="cartao form">
+      <h3 className="subtitulo">Plano</h3>
+      <div className="form-linha">
+        <Campo rotulo="Plano" erro={erros.assinatura}>
+          <select className="entrada" value={f.assinatura} onChange={(e) => { setOk(""); setF({ ...f, assinatura: e.target.value }); }}>
+            {ASSINATURAS.map((x) => <option key={x.id} value={x.id}>{x.nome} · {x.descricao}</option>)}
+          </select>
+        </Campo>
+        <Campo rotulo="Válido até (opcional)" erro={erros.assinaturaAte}>
+          <input className="entrada" type="date" value={f.assinaturaAte} onChange={(e) => { setOk(""); setF({ ...f, assinaturaAte: e.target.value }); }} />
+        </Campo>
+      </div>
+      <p className="previa-linha">No plano só banco, o aluno vê o Aprova+ com cadeado e uma vitrine do plano completo. Sem data, o plano não vence.</p>
+      {ok && <p className="retorno-curto" role="status">{ok}</p>}
+      {!Object.keys(erros).length && <MensagemErro erro={erro} />}
+      <Botao variante="solido" disabled={ocupado} onClick={() => executar(async () => { const m = await s.alunos.atualizar(a.id, { assinatura: f.assinatura, assinaturaAte: f.assinaturaAte || null }); setOk(m ? "Plano salvo." : "Nada mudou."); })}>Salvar plano</Botao>
+    </section>
+  );
+}
+
 function Perfil({ v }) {
   const { s, ind } = useApp();
   const a = v.aluno;
@@ -198,6 +228,7 @@ function Perfil({ v }) {
         {!Object.keys(erros).length && <MensagemErro erro={erro} />}
         <Botao variante="solido" disabled={ocupado} onClick={() => executar(async () => { const m = await s.alunos.atualizar(a.id, { ...f, dataProva: f.dataProva || null }); setOk(m ? "Dados salvos." : "Nada mudou."); })}>Salvar</Botao>
       </section>
+      <PlanoDoAluno a={a} />
       <section className="cartao form">
         <h3 className="subtitulo">Acesso</h3>
         <p className="texto-dialogo">{a.ativo === false ? "O acesso está bloqueado: o aluno não entra e não vê os dados." : "O aluno entra com o e-mail cadastrado."} O histórico é mantido nos dois casos.</p>

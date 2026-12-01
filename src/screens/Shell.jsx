@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, GraduationCap, LogOut, Moon, RotateCcw, Sun } from "lucide-react";
+import { Bell, ChevronDown, GraduationCap, LayoutGrid, LogOut, Moon, RotateCcw, Sun } from "lucide-react";
 import { useApp } from "../state/AppContext.jsx";
 import { useFrases, useNotificacoes } from "../state/hooks.js";
 import { ehCor } from "../textos.js";
@@ -23,20 +23,23 @@ function Sino({ alunoId, rota }) {
 
 /* Moldura das telas internas: cabeçalho com os itens principais (ícone e
    nome) e um menu suspenso (Extra/Mais), tema, conta; no celular, menu em
-   tela cheia. */
-export default function Shell({ menu }) {
+   tela cheia. area: "aprova" (o painel do aluno ou do moderador) ou "banco"
+   (o banco de questões, com o seu menu). O aluno troca de área pelo botão de
+   grade, que volta à escolha. */
+export default function Shell({ menu, area = "aprova" }) {
   const { usuario, sair, recomecarDemonstracao, modo } = useApp();
   const [tema, alternarTema] = useTema();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const base = baseDoPapel(usuario.role);
+  const noBanco = area === "banco";
+  const base = noBanco ? "/banco" : baseDoPapel(usuario.role);
   const [rolou, setRolou] = useState(false);
   const [aberto, setAberto] = useState(null); // "mais" | "conta" | null
   const [menuCel, setMenuCel] = useState(false);
   // aluno: nomes das abas e cor de destaque vêm dos textos (jornada/aluno)
   const aluno = usuario.role === "aluno";
   const t = useFrases(aluno ? { ...usuario, id: usuario.uid } : null);
-  const nome = (item) => (aluno ? t(`menu.${item.k}`) || item.label : item.label);
+  const nome = (item) => (aluno && !noBanco ? t(`menu.${item.k}`) || item.label : item.label);
   const cor = aluno ? t("painel.cor") : "";
 
   useEffect(() => {
@@ -71,7 +74,7 @@ export default function Shell({ menu }) {
   return (
     <div className="app" {...(ehCor(cor) ? { "data-acento": "", style: { "--acento-escolhido": cor } } : {})}>
       <header className={`app-topo${rolou ? " rolou" : ""}`}>
-        <NavLink to={base} aria-label="Início"><Marca /></NavLink>
+        <NavLink to={base} aria-label="Início" className="app-marca"><Marca />{noBanco && <span className="marca-area">Banco de questões</span>}</NavLink>
 
         <nav className="app-nav" aria-label="Principal">
           {principais.map((item) => (
@@ -94,7 +97,12 @@ export default function Shell({ menu }) {
         </nav>
 
         <div className="app-acoes">
-          {usuario.role === "aluno" && <Sino alunoId={usuario.uid} rota={`${base}/avisos`} />}
+          {aluno && !noBanco && <Sino alunoId={usuario.uid} rota={`${base}/avisos`} />}
+          {aluno && (
+            <NavLink to="/escolha" className="icone-btn" aria-label="Trocar entre Aprova+ e banco de questões" title="Trocar de área">
+              <LayoutGrid />
+            </NavLink>
+          )}
           <button type="button" className="icone-btn opcional" onClick={alternarTema}
             aria-label={tema === "light" ? "Usar tema escuro" : "Usar tema claro"} title="Alternar tema">
             <IconeTema />
@@ -111,7 +119,8 @@ export default function Shell({ menu }) {
                   <span>{usuario.role === "moderador" ? "Moderador" : "Aluno"}</span>
                 </div>
                 <hr />
-                {usuario.role === "aluno" && <button type="button" onClick={() => navigate(`${base}/boas-vindas`)}><GraduationCap />Sobre o curso</button>}
+                {aluno && !noBanco && <button type="button" onClick={() => navigate(`${base}/boas-vindas`)}><GraduationCap />Sobre o curso</button>}
+                {aluno && <button type="button" onClick={() => navigate("/escolha")}><LayoutGrid />Trocar de área</button>}
                 {modo === "local" && <>
                   <hr />
                   <p className="painel-nota">Demonstração: os dados ficam só neste navegador.</p>
@@ -131,6 +140,7 @@ export default function Shell({ menu }) {
 
       <MenuCheio aberto={menuCel} aoFechar={() => setMenuCel(false)} id="menu-app" className="menu-cheio--app"
         rodape={<>
+          {aluno && <Botao variante="vidro" icone={LayoutGrid} onClick={() => { setMenuCel(false); navigate("/escolha"); }}>Trocar de área</Botao>}
           <Botao variante="vidro" icone={IconeTema} onClick={alternarTema}>{tema === "light" ? "Tema escuro" : "Tema claro"}</Botao>
           <Botao variante="vidro" icone={LogOut} onClick={sair}>Sair</Botao>
         </>}>

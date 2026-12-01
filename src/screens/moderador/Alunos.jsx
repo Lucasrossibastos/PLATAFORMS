@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { KeyRound, Plus, Users } from "lucide-react";
 import { useApp } from "../../state/AppContext.jsx";
+import { ASSINATURAS } from "../../core/acesso.js";
 import {
-  errosDeCampo, useAcao, useAgendas, useAlunos, useHoje, useModelos, useQuestoesDesde, useSessoesDesde, useTodoProgresso, useTodosPlanos, useTodosSimulados,
+  errosDeCampo, useAcao, useAgendas, useAlunos, useHoje, useInteresses, useModelos, useQuestoesDesde, useSessoesDesde, useTodoProgresso, useTodosPlanos, useTodosSimulados,
 } from "../../state/hooks.js";
 import { metricasAluno, SITUACOES } from "../../services/desempenho.js";
 import { fmtDataCurta, fmtDataLonga, somarDias } from "../../core/datas.js";
@@ -29,7 +30,7 @@ function NovoAluno({ aberto, fechar }) {
   const { s, ind } = useApp();
   const modelos = useModelos() || [];
   const navigate = useNavigate();
-  const vazio = { nome: "", email: "", senha: senhaAleatoria(), vestibularId: "", cursoId: "", turma: "", telefone: "", dataProva: "" };
+  const vazio = { nome: "", email: "", senha: senhaAleatoria(), vestibularId: "", cursoId: "", turma: "", telefone: "", dataProva: "", assinatura: "completo" };
   const [f, setF] = useState(vazio);
   const [criado, setCriado] = useState(null); // { id, nome, email, senha }
   const [modeloId, setModeloId] = useState("");
@@ -83,6 +84,11 @@ function NovoAluno({ aberto, fechar }) {
             <Campo rotulo="Telefone (opcional)"><input className="entrada" type="tel" value={f.telefone} onChange={(e) => setF({ ...f, telefone: e.target.value })} /></Campo>
             <Campo rotulo="Data da prova (opcional)" erro={erros.dataProva}><input className="entrada" type="date" value={f.dataProva} onChange={(e) => setF({ ...f, dataProva: e.target.value })} /></Campo>
           </div>
+          <Campo rotulo="Plano" erro={erros.assinatura}>
+            <select className="entrada" value={f.assinatura} onChange={(e) => setF({ ...f, assinatura: e.target.value })}>
+              {ASSINATURAS.map((x) => <option key={x.id} value={x.id}>{x.nome} · {x.descricao}</option>)}
+            </select>
+          </Campo>
           {!Object.keys(erros).length && <MensagemErro erro={erro} />}
           <div className="dialogo-acoes">
             <Botao variante="vidro" onClick={sair}>Cancelar</Botao>
@@ -106,6 +112,21 @@ function NovoAluno({ aberto, fechar }) {
         </div>
       )}
     </Dialogo>
+  );
+}
+
+/* Cliques em "Quero o plano completo" na vitrine (quem é só do banco). */
+function InteressesNoPlano() {
+  const lista = useInteresses();
+  if (!lista?.length) return null;
+  const pessoas = new Set(lista.map((i) => i.alunoId)).size;
+  return (
+    <details className="cartao recolhivel interesses">
+      <summary><b className="num">{pessoas}</b> {pessoas === 1 ? "aluno pediu" : "alunos pediram"} o plano completo <small>{lista.length} {lista.length === 1 ? "clique" : "cliques"} na vitrine</small></summary>
+      <ul className="lista-simples">
+        {lista.map((i) => <li key={i.id} className="linha-simples"><span>{i.nome || "Aluno"} <small>{i.email}</small></span><small className="num">{fmtDataLonga(i.data)}</small></li>)}
+      </ul>
+    </details>
   );
 }
 
@@ -163,6 +184,8 @@ export default function Alunos() {
         <Tile valor={conta("atencao") + conta("sem_plano")} rotulo="pedem atenção" detalhe={conta("sem_plano") ? `${conta("sem_plano")} sem edital` : null} />
         <Tile valor={conta("critico")} rotulo="em situação crítica" tom={conta("critico") ? "perigo" : undefined} detalhe="7+ dias sem estudar ou 14+ dias de atraso" />
       </div>
+
+      <InteressesNoPlano />
 
       <div className="barra-filtros" role="search">
         <label className="filtro-campo filtro-campo--largo"><span>Buscar</span><input className="entrada" type="search" value={busca} placeholder="Nome, e-mail ou turma" onChange={(e) => setBusca(e.target.value)} /></label>

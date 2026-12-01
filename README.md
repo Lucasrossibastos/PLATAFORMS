@@ -2,6 +2,31 @@
 
 React 19 + Vite. Dois papéis, **aluno** e **moderador**, sobre dados reais.
 
+**Duas áreas e dois planos.** Depois de entrar, o aluno escolhe entre o
+**Aprova+** (a mentoria) e o **Banco de questões**, em dois cartões cujos
+textos, cores e fotos o moderador edita em Textos e aparência → Escolha da
+plataforma. O plano fica no cadastro (`assinatura`: completo, banco ou
+nenhum, com validade opcional, `core/acesso.js`): o completo abre as duas
+áreas; o só banco vê o Aprova+ com cadeado, que leva a uma vitrine estática
+(`src/config/vitrine.js`) com o botão "Quero o plano completo" (cada clique
+fica gravado para o moderador, em Alunos). Alunos de antes dos planos contam
+como completo.
+
+**Banco de questões** (`core/banco.js`, `services/banco.js`, telas em
+`screens/banco`): filtros em três grupos (disciplina → tópico → assunto em
+cascata, sobre a mesma taxonomia do Aprova+; dificuldade, instituição e ano;
+busca no enunciado e filtros pessoais), resultados com chips e paginação,
+e o cartão da questão com enunciado rico (tabela, imagem, sobrescrito), a
+confiança (chutei, dúvida, certeza), o cronômetro e a resolução comentada.
+Cada resposta grava uma tentativa com a taxonomia da questão; o gabarito
+fica em outra coleção. Os rótulos ficam em `src/config/banco.js`. No
+Aprova+, o painel, o foco e a aba Questões levam ao banco. **Pendente (a
+parte robusta):** o cadastro de questões pelo moderador, provas antigas,
+filtro no servidor, a conferência da resposta no servidor, o bloqueio das
+coleções do Aprova+ nas regras para quem é só banco e levar as respostas
+ao desempenho e às metas. As 9 questões de hoje são de teste (marcadas
+assim no cartão) e servem só para validar as telas.
+
 - **Aluno**: Dashboard: o placar no topo (metas cumpridas na semana,
   ofensiva com os dias estudados, horas estudadas no total e na semana,
   contagem até a prova) e duas abas. **Hoje**: as metas do dia (peça e selo

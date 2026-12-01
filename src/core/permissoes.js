@@ -2,6 +2,9 @@
    no Firebase, as mesmas regras estão em firestore.rules e storage.rules
    (lá é que a proteção é de verdade: no navegador tudo pode ser burlado). */
 
+import { acessoDe } from "./acesso.js";
+import { isoLocal } from "./nucleo.js";
+
 export const PAPEIS = { ALUNO: "aluno", MODERADOR: "moderador" };
 export const JANELA_CORRECAO_H = 24; // o aluno corrige/apaga os próprios registros por 24 h
 export const LIBERADAS_SE_AUSENTES = ["tempos", "metaQuestoes"]; // permissões criadas depois dos planos: valem como liberadas até o moderador mudar
@@ -57,6 +60,16 @@ export function pode(u, acao, alvo = {}, agora = Date.now()) {
       return moderador(u) || proprio(u, alvo.notificacao?.alunoId);
     case "marcarLida:notificacao":
       return proprio(u, alvo.notificacao?.alunoId);
+
+    // banco de questões: quem tem o plano (completo ou só banco)
+    case "usar:banco":
+      return moderador(u) || (u.role === PAPEIS.ALUNO && acessoDe(u, isoLocal(new Date(agora))).banco);
+    case "ver:banco":
+      return moderador(u) || proprio(u, alvo.alunoId);
+    case "registrar:banco":
+      return proprio(u, alvo.alunoId) && acessoDe(u, isoLocal(new Date(agora))).banco;
+    case "registrar:interesse":
+      return u.role === PAPEIS.ALUNO;
 
     default:
       return false;

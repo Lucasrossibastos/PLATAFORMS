@@ -2,10 +2,11 @@
 
 import { carimbo } from "../data/contrato.js";
 import { PAPEIS } from "../core/permissoes.js";
+import { ASSINATURAS, nomeDaAssinatura } from "../core/acesso.js";
 import { ErroValidacao, escolher, opsDeLog, porNome } from "./base.js";
 
-const CAMPOS_EDITAVEIS = ["nome", "vestibularId", "cursoId", "turma", "telefone", "dataProva", "ativo"];
-const ROTULOS = { nome: "nome", vestibularId: "vestibular", cursoId: "curso", turma: "turma", telefone: "telefone", dataProva: "data da prova", ativo: "acesso" };
+const CAMPOS_EDITAVEIS = ["nome", "vestibularId", "cursoId", "turma", "telefone", "dataProva", "ativo", "assinatura", "assinaturaAte"];
+const ROTULOS = { nome: "nome", vestibularId: "vestibular", cursoId: "curso", turma: "turma", telefone: "telefone", dataProva: "data da prova", ativo: "acesso", assinatura: "plano", assinaturaAte: "validade do plano" };
 
 export function servicoAlunos(ctx) {
   const { repo } = ctx;
@@ -19,6 +20,8 @@ export function servicoAlunos(ctx) {
     if (!d.vestibularId || !ind.vestibular(d.vestibularId)) erros.vestibularId = "Escolha o vestibular.";
     if (d.cursoId && !ind.curso(d.cursoId)) erros.cursoId = "Curso inválido.";
     if (d.dataProva && !/^\d{4}-\d{2}-\d{2}$/.test(d.dataProva)) erros.dataProva = "Data inválida.";
+    if (d.assinatura && !ASSINATURAS.some((a) => a.id === d.assinatura)) erros.assinatura = "Plano inválido.";
+    if (d.assinaturaAte && !/^\d{4}-\d{2}-\d{2}$/.test(d.assinaturaAte)) erros.assinaturaAte = "Data inválida.";
     if (Object.keys(erros).length) throw new ErroValidacao(erros);
   }
 
@@ -44,6 +47,7 @@ export function servicoAlunos(ctx) {
           dados: {
             role: PAPEIS.ALUNO, nome: dados.nome.trim(), email, vestibularId: dados.vestibularId, cursoId: dados.cursoId || "",
             turma: (dados.turma || "").trim(), telefone: (dados.telefone || "").trim(), dataProva: dados.dataProva || null,
+            assinatura: dados.assinatura || "completo", assinaturaAte: dados.assinaturaAte || null,
             ativo: true, criadoEm: carimbo(), criadoPor: ctx.usuario.uid,
           },
         },
@@ -63,7 +67,7 @@ export function servicoAlunos(ctx) {
       CAMPOS_EDITAVEIS.forEach((k) => {
         if (campos[k] === undefined || JSON.stringify(atual[k] ?? null) === JSON.stringify(campos[k] ?? null)) return;
         patch[k] = typeof campos[k] === "string" ? campos[k].trim() : campos[k];
-        const fmt = (v) => (k === "ativo" ? (v === false ? "bloqueado" : "liberado") : v ?? null);
+        const fmt = (v) => (k === "ativo" ? (v === false ? "bloqueado" : "liberado") : k === "assinatura" ? nomeDaAssinatura(v) || null : v ?? null);
         entradas.push({ tipo: "perfil", descricao: `Mudou ${ROTULOS[k]}`, antes: fmt(atual[k]), depois: fmt(campos[k]) });
       });
       if (!entradas.length) return false;

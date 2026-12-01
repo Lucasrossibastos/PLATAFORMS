@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
-import { FileQuestion, MessageSquareText, Plus } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, FileQuestion, MessageSquareText, Plus } from "lucide-react";
 import { useApp } from "../../state/AppContext.jsx";
-import { useEu, useFrases, useHoje, useQuestoes, useAluno } from "../../state/hooks.js";
+import { useEu, useFrases, useHoje, useQuestoes, useAluno, useTentativasBanco } from "../../state/hooks.js";
+import { desempenhoBanco } from "../../core/banco.js";
 import { desempenhoPorMateria, desempenhoQuestoes, filtrarRegistros, fmtPct, pct } from "../../core/desempenho.js";
 import { fmtDataCurta } from "../../core/datas.js";
 import { BarraFiltros, filtroEfetivo, useFiltros } from "../../ui/Filtros.jsx";
@@ -116,6 +118,23 @@ export function QuestoesDoAluno({ alunoId, registros, moderador = false }) {
   );
 }
 
+/* Atalho para o banco: resolver lá é o caminho principal; o registro
+   manual abaixo fica para o que foi feito fora (livros, provas impressas). */
+function IrAoBanco({ alunoId }) {
+  const tentativas = useTentativasBanco(alunoId);
+  const d = tentativas ? desempenhoBanco(tentativas) : null;
+  return (
+    <Link to="/banco/questoes" className="ir-ao-banco">
+      <span className="peca" style={{ "--peca": "#E2761B" }} aria-hidden="true"><FileQuestion /></span>
+      <span className="ir-ao-banco-texto">
+        <strong>Resolva no banco de questões</strong>
+        <span>{d?.geral.total ? `Você já respondeu ${d.questoesDistintas} ${d.questoesDistintas === 1 ? "questão" : "questões"} lá, com ${String(d.geral.pct).replace(".", ",")}% de acerto.` : "Filtre por matéria, tópico e prova. As respostas ficam salvas sozinhas."}</span>
+      </span>
+      <span className="ir-ao-banco-seta">Abrir o banco <ArrowRight aria-hidden="true" /></span>
+    </Link>
+  );
+}
+
 export default function QuestoesAluno() {
   const eu = useEu();
   const aluno = useAluno(eu.id);
@@ -125,6 +144,8 @@ export default function QuestoesAluno() {
   return (
     <>
       <TituloPagina eyebrow={t("painel.questoes.eyebrow")} frase={t("painel.questoes.titulo")} texto={t("painel.questoes.texto")} />
+      <IrAoBanco alunoId={eu.id} />
+      <p className="previa-linha registro-por-fora">Fez questões fora da plataforma (livro, prova impressa)? Registre aqui embaixo.</p>
       <QuestoesDoAluno alunoId={eu.id} registros={registros} />
     </>
   );

@@ -9,14 +9,15 @@ import { estruturaInicial, indiceEstrutura, materiaDoCurso } from "../core/estru
 import { REVISAO_PADRAO, PERMISSOES_PADRAO, planoDoModelo, recalcularPlano } from "../core/plano.js";
 import { COR_DESTAQUE_PADRAO } from "../textos.js";
 import { carimbo } from "./contrato.js";
+import { opsQuestoesTeste } from "./bancoTeste.js";
 
 export const SENHA_DEMO = "123456";
 
 export const CONTAS_DEMO = [
   { email: "moderador@curso.com", nome: "Prof. Moderador", role: "moderador" },
-  { email: "aluno@curso.com", nome: "Ana Beatriz", role: "aluno", vestibularId: "fuvest", cursoId: "medicina", turma: "Extensivo manhã" },
-  { email: "carlos@curso.com", nome: "Carlos Eduardo", role: "aluno", vestibularId: "enem_med", cursoId: "medicina", turma: "Extensivo noite" },
-  { email: "mariana@curso.com", nome: "Mariana Lopes", role: "aluno", vestibularId: "unicamp", cursoId: "engenharia", turma: "Extensivo manhã" },
+  { email: "aluno@curso.com", nome: "Ana Beatriz", role: "aluno", vestibularId: "fuvest", cursoId: "medicina", turma: "Extensivo manhã", assinatura: "completo" },
+  { email: "carlos@curso.com", nome: "Carlos Eduardo", role: "aluno", vestibularId: "enem_med", cursoId: "medicina", turma: "Extensivo noite", assinatura: "completo" },
+  { email: "mariana@curso.com", nome: "Mariana Lopes", role: "aluno", vestibularId: "unicamp", cursoId: "engenharia", turma: "Extensivo manhã", assinatura: "banco" },
 ];
 
 export const BOAS_VINDAS_PADRAO = {
@@ -88,7 +89,22 @@ export async function semearDemonstracao(repo, { agora = new Date() } = {}) {
     { tipo: "definir", colecao: "config", id: "textos", dados: { geral: {}, porGrupo: {}, corDestaque: COR_DESTAQUE_PADRAO } },
     { tipo: "definir", colecao: "config", id: "boasVindas", dados: structuredClone(BOAS_VINDAS_PADRAO) },
     { tipo: "definir", colecao: "config", id: "redacao", dados: { instrucoes: INSTRUCOES_REDACAO_INICIAL } },
+    ...opsQuestoesTeste(agora.toISOString()),
   );
   await repo.lote(ops);
+  return true;
+}
+
+/* Demonstração criada antes do banco de questões: acrescenta as questões de
+   teste e deixa a Mariana no plano só banco (para ver o cadeado do Aprova+). */
+export async function completarDemonstracao(repo, { agora = new Date() } = {}) {
+  const instalacao = await repo.obter("config", "instalacao");
+  if (!instalacao?.demonstracao || (await repo.listar("bancoQuestoes")).length) return false;
+  const usuarios = await repo.listar("usuarios");
+  const contas = Object.fromEntries(CONTAS_DEMO.map((c) => [c.email, c.assinatura]));
+  const ops = usuarios
+    .filter((u) => u.role === "aluno" && !u.assinatura && contas[u.email])
+    .map((u) => ({ tipo: "atualizar", colecao: "usuarios", id: u.id, dados: { assinatura: contas[u.email] } }));
+  await repo.lote([...ops, ...opsQuestoesTeste(agora.toISOString())]);
   return true;
 }

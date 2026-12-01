@@ -353,6 +353,48 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    /* ---------- banco de questões ----------
+       Plano do aluno em usuarios/{uid}: assinatura "completo" | "banco" | "nenhum"
+       (sem o campo = completo, dos alunos de antes dos planos) e assinaturaAte
+       (data ISO ou nula). Só o moderador muda (regra de usuarios). O bloqueio das
+       coleções do Aprova+ para quem é só do banco ainda é da interface; entra
+       aqui junto com a parte robusta do banco. */
+    function temBanco() {
+      return aluno() && perfil().get('assinatura', 'completo') in ['completo', 'banco']
+        && (perfil().get('assinaturaAte', null) == null || perfil().get('assinaturaAte', null) >= dataUTC(request.time - duration.value(3, 'h')));
+    }
+
+    match /bancoQuestoes/{id} {
+      allow read: if moderador() || (temBanco() && resource.data.status == 'publicada');
+      allow write: if moderador();
+    }
+    // gabarito à parte da questão; por enquanto quem tem o banco lê (a conferência
+    // da resposta no servidor vem com a parte robusta)
+    match /bancoGabaritos/{id} {
+      allow read: if moderador() || temBanco();
+      allow write: if moderador();
+    }
+    // uma tentativa por resposta: o aluno só cria as próprias e não altera depois
+    match /bancoTentativas/{id} {
+      allow read: if moderador() || (temBanco() && resource.data.alunoId == request.auth.uid);
+      allow create: if temBanco() && novo().alunoId == request.auth.uid
+        && novo().alternativa in ['A', 'B', 'C', 'D', 'E'] && novo().acertou is bool
+        && novo().confianca in ['chute', 'duvida', 'certeza'] && novo().em == request.time;
+      allow update, delete: if false;
+    }
+    // questões salvas e última resposta de cada questão (filtros pessoais)
+    match /bancoAlunos/{alunoId} {
+      allow read: if podeVer(alunoId);
+      allow create, update: if temBanco() && request.auth.uid == alunoId && novo().alunoId == alunoId;
+      allow delete: if false;
+    }
+    // "Quero o plano completo" na vitrine
+    match /interesses/{id} {
+      allow read: if moderador();
+      allow create: if aluno() && novo().alunoId == request.auth.uid && novo().em == request.time;
+      allow update, delete: if false;
+    }
+
     /* ================= Flashcards (módulo src/modules/flashcards) =================
        Bloco isolado, com funções próprias. Cada aluno lê e grava só a própria
        árvore flashcards_alunos/{uid}; ninguém mais (nem o moderador) tem acesso.

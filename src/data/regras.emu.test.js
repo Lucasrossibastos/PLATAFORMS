@@ -423,3 +423,68 @@ describe("metas: horário versionado, registro de metas e revisões recorrentes"
     await assertSucceeds(getDoc(doc(db("mod"), "agendas/ana")));
   });
 });
+
+describe("banco de questões e planos", () => {
+  const tentativa = (alunoId, extra = {}) => ({ alunoId, questaoId: "q-pub", alternativa: "B", acertou: true, confianca: "certeza", tempoSeg: 40, data: hojeIso, em: serverTimestamp(), ...extra });
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const d = ctx.firestore();
+      await Promise.all([
+        setDoc(doc(d, "usuarios/mari"), { role: "aluno", nome: "Mari", ativo: true, assinatura: "banco" }),
+        setDoc(doc(d, "usuarios/sem"), { role: "aluno", nome: "Sem plano", ativo: true, assinatura: "nenhum" }),
+        setDoc(doc(d, "usuarios/vencido"), { role: "aluno", nome: "Vencido", ativo: true, assinatura: "completo", assinaturaAte: "2020-01-01" }),
+        setDoc(doc(d, "bancoQuestoes/q-pub"), { status: "publicada", materiaId: "biologia" }),
+        setDoc(doc(d, "bancoQuestoes/q-rasc"), { status: "rascunho", materiaId: "biologia" }),
+        setDoc(doc(d, "bancoGabaritos/q-pub"), { correta: "B" }),
+        setDoc(doc(d, "bancoTentativas/t-mari"), { ...tentativa("mari"), em: Timestamp.now() }),
+      ]);
+    });
+  });
+
+  it("aluno com banco lê só as questões publicadas (a consulta precisa pedir só as publicadas)", async () => {
+    await assertSucceeds(getDoc(doc(db("mari"), "bancoQuestoes/q-pub")));
+    await assertFails(getDoc(doc(db("mari"), "bancoQuestoes/q-rasc")));
+    await assertSucceeds(getDocs(query(collection(db("ana"), "bancoQuestoes"), where("status", "==", "publicada"))));
+    await assertFails(getDocs(collection(db("mari"), "bancoQuestoes")));
+    await assertSucceeds(getDocs(collection(db("mod"), "bancoQuestoes")));
+  });
+
+  it("sem plano, ou com o plano vencido, não abre o banco", async () => {
+    await assertFails(getDoc(doc(db("sem"), "bancoQuestoes/q-pub")));
+    await assertFails(getDoc(doc(db("vencido"), "bancoQuestoes/q-pub")));
+    await assertFails(setDoc(doc(db("sem"), "bancoTentativas/t1"), tentativa("sem")));
+  });
+
+  it("tentativas: o aluno cria as próprias, válidas, e só lê as próprias; ninguém altera depois", async () => {
+    await assertSucceeds(setDoc(doc(db("mari"), "bancoTentativas/t2"), tentativa("mari")));
+    await assertFails(setDoc(doc(db("mari"), "bancoTentativas/t3"), tentativa("ana")));
+    await assertFails(setDoc(doc(db("mari"), "bancoTentativas/t4"), tentativa("mari", { alternativa: "F" })));
+    await assertSucceeds(getDocs(query(collection(db("mari"), "bancoTentativas"), where("alunoId", "==", "mari"))));
+    await assertFails(getDocs(query(collection(db("ana"), "bancoTentativas"), where("alunoId", "==", "mari"))));
+    await assertFails(getDoc(doc(db("ana"), "bancoTentativas/t-mari")));
+    await assertFails(updateDoc(doc(db("mari"), "bancoTentativas/t-mari"), { acertou: false }));
+    await assertFails(deleteDoc(doc(db("mari"), "bancoTentativas/t-mari")));
+  });
+
+  it("estado (salvas e respostas) é só do próprio aluno; o moderador lê", async () => {
+    await assertSucceeds(setDoc(doc(db("mari"), "bancoAlunos/mari"), { alunoId: "mari", salvas: { "q-pub": hojeIso } }, { merge: true }));
+    await assertFails(setDoc(doc(db("mari"), "bancoAlunos/ana"), { alunoId: "ana", salvas: {} }, { merge: true }));
+    await assertFails(getDoc(doc(db("ana"), "bancoAlunos/mari")));
+    await assertSucceeds(getDoc(doc(db("mod"), "bancoAlunos/mari")));
+  });
+
+  it("só o moderador escreve questões e gabaritos", async () => {
+    await assertFails(setDoc(doc(db("mari"), "bancoQuestoes/nova"), { status: "publicada" }));
+    await assertFails(setDoc(doc(db("mari"), "bancoGabaritos/q-pub"), { correta: "A" }));
+    await assertSucceeds(setDoc(doc(db("mod"), "bancoQuestoes/nova"), { status: "rascunho" }));
+  });
+
+  it("o plano só muda pelo moderador; interesse no plano completo é do próprio aluno", async () => {
+    await assertFails(updateDoc(doc(db("mari"), "usuarios/mari"), { assinatura: "completo" }));
+    await assertSucceeds(updateDoc(doc(db("mod"), "usuarios/mari"), { assinatura: "completo" }));
+    await assertSucceeds(setDoc(doc(db("mari"), "interesses/i1"), { alunoId: "mari", origem: "vitrine", em: serverTimestamp() }));
+    await assertFails(setDoc(doc(db("mari"), "interesses/i2"), { alunoId: "ana", origem: "vitrine", em: serverTimestamp() }));
+    await assertFails(getDocs(collection(db("mari"), "interesses")));
+    await assertSucceeds(getDocs(collection(db("mod"), "interesses")));
+  });
+});

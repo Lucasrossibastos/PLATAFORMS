@@ -2,7 +2,7 @@
 
    const s = criarServicos(repositorio);
    s.auth, s.alunos, s.estrutura, s.planos, s.estudo, s.metas, s.revisoes, s.questoes, s.simulados,
-   s.materiais, s.provas, s.notificacoes, s.playlists, s.redacao, s.textos, s.logs
+   s.materiais, s.provas, s.notificacoes, s.playlists, s.redacao, s.textos, s.logs, s.banco
 
    Os nomes pedidos na especificação são apelidos: authService,
    studentService, studyPlanService, questionService, mockExamService,
@@ -22,6 +22,7 @@ import { servicoMateriais } from "./materiais.js";
 import { servicoProvas } from "./provas.js";
 import { servicoNotificacoes } from "./notificacoes.js";
 import { servicoLogs, servicoPlaylists, servicoRedacao, servicoTextos } from "./conteudo.js";
+import { servicoBanco } from "./banco.js";
 
 export function criarServicos(repo, opcoes = {}) {
   const ctx = criarContexto(repo, opcoes);
@@ -42,6 +43,7 @@ export function criarServicos(repo, opcoes = {}) {
   s.redacao = servicoRedacao(ctx);
   s.textos = servicoTextos(ctx);
   s.logs = servicoLogs(ctx);
+  s.banco = servicoBanco(ctx);
 
   Object.assign(s, {
     authService: s.auth,

@@ -24,8 +24,19 @@ export const CORES_SUGERIDAS = [
 
 export const VARIAVEIS = ["nome", "saudacao", "vestibular"];
 
+// grupos que valem para todos (não têm camada por jornada nem por aluno)
+export const GRUPOS_GLOBAIS = ["inicial", "escolha"];
+
+/* Aparência dos dois cartões da escolha (cor e foto). Fica em
+   config/textos.escolha; a foto é uma referência de arquivo (publico/). */
+export const ESCOLHA_PADRAO = {
+  mentoria: { cor: "#5B4BE0", foto: null },
+  banco: { cor: "#E2761B", foto: null },
+};
+
 export const GRUPOS = [
   { id: "inicial", titulo: "Tela de login", descricao: "É pública (aparece antes de o aluno entrar), então vale para todos.", porAluno: false },
+  { id: "escolha", titulo: "Escolha da plataforma", descricao: "É a porta de entrada (Aprova+ ou banco de questões), então vale para todos.", porAluno: false },
   { id: "menu", titulo: "Menu do aluno", descricao: "Os nomes das abas no topo do painel.", porAluno: true },
   { id: "painel", titulo: "Painel do aluno", descricao: "Títulos, textos de apoio, mensagens e a cor de destaque.", porAluno: true },
 ];
@@ -65,6 +76,16 @@ export const TEXTOS = {
   "inicial.titulo": { grupo: "inicial", tipo: "titulo", rotulo: "Frase principal", padrao: "Bem-vindo à *elite*." },
   "inicial.lede": { grupo: "inicial", tipo: "paragrafo", rotulo: "Texto de apoio", padrao: "Ciclos de estudo por vestibular, metas diárias que cabem na sua rotina e revisões no tempo certo, com o professor acompanhando." },
 
+  "escolha.titulo": { grupo: "escolha", tipo: "titulo", rotulo: "Título da escolha", padrao: "{saudacao}, *{nome}*." },
+  "escolha.texto": { grupo: "escolha", tipo: "linha", rotulo: "Linha abaixo do título", padrao: "Onde você vai estudar agora?" },
+  "escolha.mentoria.linha1": { grupo: "escolha", tipo: "linha", rotulo: "Cartão do Aprova+: linha de cima", padrao: "Plataforma" },
+  "escolha.mentoria.linha2": { grupo: "escolha", tipo: "linha", rotulo: "Cartão do Aprova+: nome", padrao: "Aprova+" },
+  "escolha.mentoria.texto": { grupo: "escolha", tipo: "paragrafo", rotulo: "Cartão do Aprova+: texto", padrao: "Metas do dia, edital, revisões e o professor acompanhando." },
+  "escolha.banco.linha1": { grupo: "escolha", tipo: "linha", rotulo: "Cartão do banco: linha de cima", padrao: "Banco de" },
+  "escolha.banco.linha2": { grupo: "escolha", tipo: "linha", rotulo: "Cartão do banco: nome", padrao: "Questões" },
+  "escolha.banco.texto": { grupo: "escolha", tipo: "paragrafo", rotulo: "Cartão do banco: texto", padrao: "Questões de vestibular com filtro por matéria, dificuldade e prova." },
+  "escolha.bloqueado": { grupo: "escolha", tipo: "linha", rotulo: "Selo do cartão bloqueado", padrao: "No plano completo" },
+
   ...MENU,
 
   "painel.cor": { grupo: "painel", tela: null, tipo: "cor", rotulo: "Cor de destaque do painel", padrao: "" },
@@ -77,7 +98,7 @@ export const TEXTOS = {
   ...cabecalho("plano", { eyebrow: "Seu conteúdo programático", titulo: "Seu *edital*", texto: "Toque numa matéria para ver a fila de estudo. Arraste para mudar a ordem, ajuste os tempos, marque o que já domina e toque num tópico riscado para ver de novo." }),
   ...cabecalho("desempenho", { eyebrow: "Seus números", titulo: "Seu *desempenho*", texto: "O que está indo bem, onde está o gargalo e o que corrigir agora. Tudo calculado dos seus registros; a comparação é só com você mesmo." }),
   "painel.desempenho.recadoFocos": { grupo: "painel", tela: "desempenho", tipo: "paragrafo", rotulo: "Recado nos focos de atenção", padrao: "Corrija seus erros e registre-os em seu caderno." },
-  ...cabecalho("questoes", { eyebrow: "Banco de questões", titulo: "Suas *questões*", texto: "Cada registro é um bloco de questões: quantas fez, quantas acertou e quantas errou. O desempenho sai daqui." }),
+  ...cabecalho("questoes", { eyebrow: "Registro de questões", titulo: "Suas *questões*", texto: "Cada registro é um bloco de questões: quantas fez, quantas acertou e quantas errou. O desempenho sai daqui." }),
   ...cabecalho("simulados", { eyebrow: "Provas completas", titulo: "Seus *simulados*", texto: "Escolha uma prova, resolva no tempo dela e registre o resultado. O histórico fica separado por vestibular: cada prova tem a sua escala." }),
   ...cabecalho("materiais", { eyebrow: "Listas e PDFs do professor", titulo: "Materiais de *estudo*", texto: "Escolha a área para ver as listas e os materiais de cada tópico." }),
   ...cabecalho("cursos", { eyebrow: "Aulas do seu professor", titulo: "Meus *cursos*" }),

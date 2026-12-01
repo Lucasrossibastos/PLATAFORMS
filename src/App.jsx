@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppProvider, rotaInicial, useApp } from "./state/AppContext.jsx";
-import { MENU_ALUNO, MENU_MODERADOR } from "./navegacao.js";
+import { MENU_ALUNO, MENU_BANCO, MENU_MODERADOR } from "./navegacao.js";
+import { acessoDe } from "./core/acesso.js";
 import { Carregando } from "./ui/ui.jsx";
 import { LimiteDeErro } from "./ui/Falha.jsx";
 import Login from "./screens/Login.jsx";
@@ -31,6 +32,12 @@ const Textos = sob(() => import("./screens/moderador/Textos.jsx"));
 const CursosModerador = sob(() => import("./screens/moderador/Cursos.jsx"), "CursosModerador");
 const PlaylistModerador = sob(() => import("./screens/moderador/Cursos.jsx"), "PlaylistModerador");
 const RedacaoModerador = sob(() => import("./screens/moderador/Redacao.jsx"), "RedacaoModerador");
+// escolha da área, vitrine do plano completo e o banco de questões
+const Escolha = lazy(() => import("./screens/Escolha.jsx"));
+const Vitrine = lazy(() => import("./screens/Vitrine.jsx"));
+const BancoInicio = sob(() => import("./screens/banco/BancoInicio.jsx"));
+const BancoQuestoes = sob(() => import("./screens/banco/BancoQuestoes.jsx"));
+const BancoDesempenho = sob(() => import("./screens/banco/BancoDesempenho.jsx"));
 // Desempenho (gráficos com Recharts): baixado só quando a tela abre
 const DesempenhoAluno = lazy(() => import("./screens/aluno/Desempenho.jsx"));
 // módulo isolado de flashcards (src/modules/flashcards): baixado só quando o aluno abre
@@ -43,11 +50,18 @@ function Tela({ children }) {
   return <Suspense fallback={<div className="tela-centro"><Carregando /></div>}>{children}</Suspense>;
 }
 
-function Protegida({ papel, children }) {
-  const { usuario } = useApp();
+/* exige: "mentoria" (o Aprova+) ou "banco". Sem o plano, o aluno vai para a
+   vitrine (se tem o banco) ou para a escolha, onde vê o cadeado. A proteção
+   de verdade dos dados fica nas regras do servidor (firestore.rules). */
+function Protegida({ papel, exige, children }) {
+  const { usuario, hoje } = useApp();
   if (!usuario) return <Navigate to="/entrar" replace />;
   if (usuario.semPerfil || usuario.bloqueado) return <AcessoBloqueado />;
   if (papel && usuario.role !== papel) return <Navigate to={rotaInicial(usuario)} replace />;
+  if (exige) {
+    const acesso = acessoDe(usuario, hoje);
+    if (!acesso[exige]) return <Navigate to={exige === "mentoria" ? "/conheca" : "/escolha"} replace />;
+  }
   return children;
 }
 
@@ -74,7 +88,16 @@ export default function App() {
               <Route path="/entrar" element={<Entrada />} />
               <Route path="/instalar" element={<Instalacao />} />
               <Route path="/boas-vindas" element={<Raiz />} />
-              <Route path="/aluno" element={<Protegida papel="aluno"><Shell menu={MENU_ALUNO} /></Protegida>}>
+              <Route path="/escolha" element={<Protegida papel="aluno"><Escolha /></Protegida>} />
+              <Route path="/conheca" element={<Protegida papel="aluno"><Vitrine /></Protegida>} />
+              <Route path="/banco" element={<Protegida papel="aluno" exige="banco"><Shell menu={MENU_BANCO} area="banco" /></Protegida>}>
+                <Route index element={<Navigate to="inicio" replace />} />
+                <Route path="inicio" element={<BancoInicio />} />
+                <Route path="questoes" element={<BancoQuestoes />} />
+                <Route path="desempenho" element={<BancoDesempenho />} />
+                <Route path="*" element={<Navigate to="inicio" replace />} />
+              </Route>
+              <Route path="/aluno" element={<Protegida papel="aluno" exige="mentoria"><Shell menu={MENU_ALUNO} /></Protegida>}>
                 <Route index element={<Navigate to="inicio" replace />} />
                 <Route path="inicio" element={<Inicio />} />
                 <Route path="semana" element={<Navigate to="/aluno/inicio?ver=agenda" replace />} />

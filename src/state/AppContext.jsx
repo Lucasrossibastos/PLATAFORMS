@@ -4,7 +4,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { criarRepositorio } from "../data/index.js";
-import { semearDemonstracao } from "../data/semente.js";
+import { completarDemonstracao, semearDemonstracao } from "../data/semente.js";
 import { criarServicos } from "../services/index.js";
 
 const Ctx = createContext(null);
@@ -14,7 +14,7 @@ let iniciando = null;
 function iniciar() {
   iniciando ||= (async () => {
     const repo = await criarRepositorio();
-    if (repo.modo === "local") await semearDemonstracao(repo);
+    if (repo.modo === "local") { await semearDemonstracao(repo); await completarDemonstracao(repo); }
     return criarServicos(repo);
   })();
   return iniciando;
@@ -67,4 +67,5 @@ export function useApp() {
   return useContext(Ctx);
 }
 
-export const rotaInicial = (usuario) => (usuario?.role === "moderador" ? "/moderador/alunos" : "/aluno/inicio");
+// aluno: a escolha entre o Aprova+ e o banco de questões
+export const rotaInicial = (usuario) => (usuario?.role === "moderador" ? "/moderador/alunos" : "/escolha");

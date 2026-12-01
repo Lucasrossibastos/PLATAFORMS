@@ -9,7 +9,6 @@ import { SeletorConteudo } from "../../ui/Conteudo.jsx";
 import { Botao, Campo, Carregando, Dialogo, Frase, MensagemErro, Vazio } from "../../ui/ui.jsx";
 import { Agenda, MetaLinha } from "./Metas.jsx";
 import { CartaoFoco, CartaoHoje, PlacarAluno } from "./Placar.jsx";
-import { FormQuestoes } from "../comum/Registros.jsx";
 import { AvisoLinha, LerAviso } from "./Avisos.jsx";
 
 export { MetaLinha };
@@ -124,8 +123,6 @@ export default function Inicio() {
   const [params, setParams] = useSearchParams();
   const visao = ["agenda", "semana"].includes(params.get("ver")) ? "semana" : "hoje";
   const [estudo, setEstudo] = useState(false);
-  const [questoes, setQuestoes] = useState(false);
-  const [retornoQuestoes, setRetornoQuestoes] = useState("");
   const [aviso, setAviso] = useState(null);
   const { executar, ocupado, erro } = useAcao();
 
@@ -208,27 +205,16 @@ export default function Inicio() {
             </div>
 
             <div className="acoes-painel">
-              <Botao variante="vidro" icone={FileQuestion} onClick={() => setQuestoes(true)}>Registrar questões</Botao>
+              <Link className="btn btn--vidro" to="/banco/questoes"><FileQuestion aria-hidden="true" />Fazer questões no banco</Link>
               <Botao variante="vidro" icone={BookOpen} onClick={() => setEstudo(true)}>Registrar estudo</Botao>
             </div>
           </section>
 
-          <CartaoFoco foco={v.placar.foco} avaliados={v.placar.focosAvaliados} aoRegistrar={() => setQuestoes(true)} />
+          <CartaoFoco foco={v.placar.foco} avaliados={v.placar.focosAvaliados} />
         </div>
       )}
 
       {estudo && <RegistrarEstudo aberto={estudo} fechar={() => setEstudo(false)} v={v} />}
-      <Dialogo aberto={questoes} aoFechar={() => { setQuestoes(false); setRetornoQuestoes(""); }} titulo="Registrar questões" largura={520}>
-        {questoes && (retornoQuestoes ? (
-          <div className="form">
-            <p className="retorno" role="status">{retornoQuestoes}</p>
-            <div className="dialogo-acoes">
-              <Botao variante="vidro" onClick={() => setRetornoQuestoes("")}>Registrar outro bloco</Botao>
-              <Botao variante="solido" onClick={() => { setQuestoes(false); setRetornoQuestoes(""); }}>Fechar</Botao>
-            </div>
-          </div>
-        ) : <FormQuestoes alunoId={eu.id} aoConcluir={setRetornoQuestoes} aoCancelar={() => setQuestoes(false)} />)}
-      </Dialogo>
       <LerAviso aviso={aviso} aoFechar={() => setAviso(null)} />
     </>
   );

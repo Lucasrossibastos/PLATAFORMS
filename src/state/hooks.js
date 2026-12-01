@@ -57,6 +57,12 @@ export const useConfigRedacao = () => usar((s, cb) => s.redacao.observarConfig(c
 
 // só moderador
 export const useAlunos = () => usar((s, cb) => s.alunos.observarTodos(cb), []);
+
+// banco de questões
+export const useQuestoesBanco = () => usar((s, cb) => s.banco.observarQuestoes(cb), []);
+export const useEstadoBanco = (id) => usar(id && ((s, cb) => s.banco.observarEstado(id, cb)), [id]);
+export const useTentativasBanco = (id) => usar(id && ((s, cb) => s.banco.observarTentativas(id, cb)), [id]);
+export const useInteresses = () => usar((s, cb) => s.banco.observarInteresses(cb), []);
 export const useModelos = (ativo = true) => usar(ativo ? (s, cb) => s.planos.observarModelos(cb) : null, [ativo]);
 export const useTodosPlanos = () => usar((s, cb) => s.planos.observarTodosPlanos(cb), []);
 export const useTodoProgresso = () => usar((s, cb) => s.planos.observarTodoProgresso(cb), []);

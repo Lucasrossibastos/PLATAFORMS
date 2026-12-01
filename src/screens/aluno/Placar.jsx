@@ -131,7 +131,7 @@ export function CartaoHoje({ v }) {
 
 /* O conteúdo com menos acerto nos últimos 30 dias (mesma regra dos focos
    do Desempenho). */
-export function CartaoFoco({ foco, avaliados, aoRegistrar }) {
+export function CartaoFoco({ foco, avaliados }) {
   return (
     <section className="cartao-jogo cartao-foco" aria-labelledby="t-foco">
       <header className="cartao-jogo-topo"><Peca cor="#c9405a" icone={Crosshair} /><h2 id="t-foco">Seu foco agora</h2></header>
@@ -139,14 +139,17 @@ export function CartaoFoco({ foco, avaliados, aoRegistrar }) {
         <>
           <p className="foco-nome">{foco.nome}</p>
           <p className="foco-contexto">{foco.contexto} · <b className="num">{String(foco.pct).replace(".", ",")}%</b> de acerto em <span className="num">{foco.total}</span> questões</p>
-          <Link className="foco-link" to="/aluno/desempenho">Ver desempenho <ArrowRight aria-hidden="true" /></Link>
+          <div className="foco-links">
+            <Link className="foco-link" to={`/banco/questoes?materia=${foco.materiaId}&topico=${foco.topicoId}`}>Praticar no banco <ArrowRight aria-hidden="true" /></Link>
+            <Link className="foco-link foco-link--leve" to="/aluno/desempenho">Ver desempenho</Link>
+          </div>
         </>
       ) : avaliados ? (
         <p className="foco-contexto">Nenhum conteúdo abaixo de {LIMITE_FOCO}% de acerto nos últimos 30 dias. Siga assim.</p>
       ) : (
         <>
-          <p className="foco-contexto">Registre questões: o conteúdo com menos acerto nos últimos 30 dias aparece aqui.</p>
-          {aoRegistrar && <button type="button" className="foco-link" onClick={aoRegistrar}>Registrar questões <ArrowRight aria-hidden="true" /></button>}
+          <p className="foco-contexto">Resolva questões: o conteúdo com menos acerto nos últimos 30 dias aparece aqui.</p>
+          <Link className="foco-link" to="/banco/questoes">Fazer questões no banco <ArrowRight aria-hidden="true" /></Link>
         </>
       )}
     </section>
