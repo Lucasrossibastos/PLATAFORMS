@@ -14,8 +14,8 @@ import { minutosNoDia } from "../core/horario.js";
 import { resumoDaSemana } from "../core/metas.js";
 import { consistencia, diasComAtividade } from "../core/desempenho.js";
 import { diasEntre, inicioDaSemana, somarDias } from "../core/datas.js";
-import { focosDeAtencao, metaSemanal } from "../core/diagnostico.js";
-import { nivelDoXp, semanaDaOfensiva, xpDasMetas, xpPorDia } from "../core/gamificacao.js";
+import { focosDeAtencao, metaSemanal, tempoFocado } from "../core/diagnostico.js";
+import { semanaDaOfensiva } from "../core/placar.js";
 
 const porOrdem = (a, b) => (a.ordemNoDia ?? 0) - (b.ordemNoDia ?? 0) || String(a.id).localeCompare(String(b.id));
 
@@ -86,14 +86,12 @@ export function useVisaoAluno(alunoId, { garantir = true } = {}) {
     const ativos = diasComAtividade({ sessoes, questoes, simulados });
     const todasDoDia = [...atrasadas, ...metasHoje];
     const c30 = consistencia(ativos, { inicio: somarDias(hoje, -29), fim: hoje });
-    const xpDias = xpPorDia({ sessoes, questoes, simulados, metas });
     const dataProva = aluno?.dataProva || plano?.dataAlvo || null;
-    // placar do Dashboard: nível, XP do dia, ofensiva e o foco, dos mesmos registros
     const focos = focosDeAtencao(questoes, { inicio: somarDias(hoje, -29), fim: hoje }, ind, { limite: 1 });
+    // tempo estudado (metas, estudo por fora e tempo das questões), como o "tempo focado" do Desempenho
+    const tempo = (inicio, fim) => tempoFocado({ sessoes, questoes }, { inicio, fim }, hoje).minutos;
     const placar = {
-      nivel: nivelDoXp([...xpDias.values()].reduce((x, y) => x + y, 0)),
-      xpHoje: xpDias.get(hoje) || 0,
-      alvoHoje: xpDasMetas(todasDoDia),
+      minutos: { hoje: tempo(hoje, hoje), semana: tempo(inicioSemana, hoje), total: tempo(null, null) },
       ofensiva: { dias: c30.sequenciaAtual, semana: semanaDaOfensiva(ativos, hoje) },
       questoesSemana: metaSemanal(questoes, hoje, plano?.metaQuestoesSemana),
       foco: focos.focos[0] || null,
@@ -113,7 +111,6 @@ export function useVisaoAluno(alunoId, { garantir = true } = {}) {
       feitasHoje: todasDoDia.filter((m) => m.status === "concluida").length,
       totalHoje: todasDoDia.length,
       minutosPlanejadosHoje: todasDoDia.reduce((x, m) => x + m.duracaoPlanejada, 0),
-      minutosHoje: sessoes.filter((x) => x.data === hoje).reduce((x, y) => x + y.minutos, 0),
       questoesHoje: questoes.filter((q) => q.data === hoje).reduce((x, q) => x + q.total, 0),
       progressoPlano: plano ? calcularProgressoPlano(itens, prog, plano.cronograma, hoje) : null,
       atrasos: plano ? calcularAtrasos(itens, prog, plano.cronograma, hoje) : null,

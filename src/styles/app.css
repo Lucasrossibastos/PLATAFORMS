@@ -173,7 +173,6 @@
   border: 1px solid var(--border);
   background: var(--surface-solid);
   box-shadow: 0 14px 30px -26px rgba(20, 24, 60, 0.45);
-  overflow: hidden;
   transition: opacity 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .meta-peca { width: 46px; height: 46px; margin-top: 2px; border-radius: 14px; }
@@ -192,16 +191,30 @@
 .selo svg { width: 13px; height: 13px; flex: none; }
 .selo b { font-weight: 700; color: var(--text); }
 .selo--materia { background: color-mix(in srgb, var(--cor) 15%, transparent); color: color-mix(in srgb, var(--cor) 70%, var(--text)); font-weight: 600; }
-.selo--dia { background: var(--text); color: var(--bg); }
-.selo--dia b { color: var(--bg); }
-.selo--perigo { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); font-weight: 600; }
 .selo--tempo { border-color: color-mix(in srgb, var(--cor) 55%, transparent); color: var(--text); cursor: pointer; font-variant-numeric: tabular-nums; }
 .selo--tempo svg { color: var(--cor); }
 button.selo--tempo:hover:not(:disabled) { background: color-mix(in srgb, var(--cor) 12%, transparent); }
 button.selo--tempo:disabled { cursor: default; }
 .meta-titulo { font-size: clamp(18px, 2.2vw, 21px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; color: var(--text); }
-.meta-linha { margin-top: 2px; font-size: 13.5px; color: var(--muted); }
-.meta-progresso b { font-weight: 600; color: var(--ok); }
+/* % vista do tópico, discreta, embaixo do título */
+.meta-visto { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.meta-visto b { font-weight: 600; color: var(--ok); }
+.meta-visto-barra { flex: none; width: 64px; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--cor) 16%, var(--surface-2)); overflow: hidden; }
+.meta-visto-barra i { display: block; height: 100%; border-radius: inherit; background: var(--cor); }
+/* detalhes da meta atrás do calendário */
+.meta-info { position: relative; display: inline-flex; }
+.meta-info-botao { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--text); transition: background 0.15s ease; }
+.meta-info-botao:hover, .meta-info-botao[aria-expanded="true"] { background: var(--surface-2); }
+.meta-info-botao svg { width: 17px; height: 17px; }
+.meta-info-botao--atrasada { color: var(--danger); }
+.meta-info-caixa {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 20;
+  display: grid; gap: 6px; width: max-content; max-width: min(300px, 78vw); padding: 12px 14px;
+  border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface-solid);
+  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.3); list-style: none;
+  font-size: 13px; line-height: 1.4; color: var(--text-soft); animation: pop-in 0.2s var(--ease-out);
+}
+.meta-info-caixa li:first-child { font-weight: 600; color: var(--text); }
 .meta-segue { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; font-size: 13px; color: var(--muted); }
 .meta-segue svg { width: 13px; height: 13px; }
 .meta-segue b { font-weight: 600; color: var(--text-soft); }
@@ -218,8 +231,6 @@ button.selo--tempo:disabled { cursor: default; }
 .meta-dica svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--cor); }
 .meta-concluir { display: grid; justify-items: center; align-content: center; gap: 8px; min-width: 110px; text-align: center; }
 .meta-concluir span { font-size: 14px; font-weight: 600; color: var(--muted); }
-.meta-xp { padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--acento) 12%, transparent); color: var(--acento); font-size: 11.5px; font-weight: 800; }
-.meta--feita .meta-xp { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
 .check--grande { width: 38px; height: 38px; border-width: 2px; }
 .check--grande svg { width: 18px; height: 18px; }
 .meta--feita { opacity: 0.8; }

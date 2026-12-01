@@ -8,7 +8,7 @@ import { useVisaoAluno } from "../../state/aluno.js";
 import { SeletorConteudo } from "../../ui/Conteudo.jsx";
 import { Botao, Campo, Carregando, Dialogo, Frase, MensagemErro, Vazio } from "../../ui/ui.jsx";
 import { Agenda, MetaLinha } from "./Metas.jsx";
-import { CartaoFoco, CartaoXpDia, Contadores, PlacarAluno } from "./Placar.jsx";
+import { CartaoFoco, CartaoHoje, PlacarAluno } from "./Placar.jsx";
 import { FormQuestoes } from "../comum/Registros.jsx";
 import { AvisoLinha, LerAviso } from "./Avisos.jsx";
 
@@ -112,7 +112,7 @@ function LinhaDaProva({ dias, vestibular }) {
   return <>Faltam <b className="num">{dias} {dias === 1 ? "dia" : "dias"}</b> para a {vestibular || "prova"}</>;
 }
 
-/* Dashboard: o placar no topo e, abaixo, o dia (metas, XP e números) ou a
+/* Dashboard: o placar no topo e, abaixo, o dia (metas, tempo e foco) ou a
    semana em colunas. */
 export default function Inicio() {
   const { s } = useApp();
@@ -180,7 +180,7 @@ export default function Inicio() {
         <div className="cartao"><Vazio icone={ListChecks} titulo="Seu edital ainda não foi montado" texto="Assim que o professor aplicar a sua jornada, as metas de cada dia aparecem aqui." /></div>
       ) : visao === "semana" ? <Agenda v={v} texto={t("painel.semana.texto")} /> : (
         <div className="painel-dia">
-          <CartaoXpDia ganho={v.placar.xpHoje} alvo={v.placar.alvoHoje} />
+          <CartaoHoje v={v} />
 
           <section className="painel-metas" aria-labelledby="t-metas">
             <header className="painel-metas-topo">
@@ -213,7 +213,6 @@ export default function Inicio() {
             </div>
           </section>
 
-          <Contadores v={v} />
           <CartaoFoco foco={v.placar.foco} avaliados={v.placar.focosAvaliados} aoRegistrar={() => setQuestoes(true)} />
         </div>
       )}

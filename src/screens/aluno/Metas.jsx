@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock4, Hand, Lightbulb, Pin, RotateCcw, TriangleAlert } from "lucide-react";
 import { fmtMin } from "../../core/nucleo.js";
 import { diasEntre, fmtDataCurta, inicioDaSemana, somarDias } from "../../core/datas.js";
 import { ehProgressao, HORIZONTE_DIAS } from "../../core/motorMetas.js";
-import { resumoDaSemana } from "../../core/metas.js";
-import { XP } from "../../core/gamificacao.js";
+import { CATEGORIAS, resumoDaSemana } from "../../core/metas.js";
 import { useApp } from "../../state/AppContext.jsx";
 import { useAcao } from "../../state/hooks.js";
 import { Botao, MensagemErro } from "../../ui/ui.jsx";
@@ -13,6 +12,8 @@ import { Peca } from "./Placar.jsx";
 
 const pct = (x) => `${Math.round((x || 0) * 100)}%`;
 const ehRevisao = (m) => !ehProgressao(m);
+const DIA_LONGO = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const diaLongo = (iso) => DIA_LONGO[new Date(`${iso}T12:00:00`).getDay()];
 
 /* Roteiro de um tópico: os subtópicos (orientação dentro dele), que o aluno
    marca conforme estuda, e a dica que o professor deixou no tópico. */
@@ -44,8 +45,44 @@ function Roteiro({ parte, item, vistos, aoMarcarVisto, somenteLeitura, titulo })
   );
 }
 
-/* Uma meta. O tópico é o título (é ele que se estuda); a matéria fica no
-   selo com a cor de Materiais; os subtópicos guiam o estudo. Tocar no
+/* Os detalhes de uma meta, atrás do ícone de calendário: o dia, o tempo, se
+   foi remarcada ou fixada e os acertos no tópico. Fecha ao tocar fora ou
+   com Esc. */
+function InfoMeta({ meta, atrasada, feita, acertos, totalQ, hoje }) {
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef(null);
+  useEffect(() => {
+    if (!aberto) return undefined;
+    const fora = (e) => { if (!caixa.current?.contains(e.target)) setAberto(false); };
+    const esc = (e) => { if (e.key === "Escape") setAberto(false); };
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", fora); document.removeEventListener("keydown", esc); };
+  }, [aberto]);
+  const dia = (iso) => `${iso === hoje ? "hoje" : diaLongo(iso).toLowerCase()}, ${fmtDataCurta(iso)}`;
+  const real = meta.duracaoReal || meta.duracaoPlanejada;
+  const linhas = [
+    feita ? `Concluída ${dia(meta.concluidaEm)}` : atrasada ? `Atrasada: era para ${dia(meta.dataPlanejada)}` : `Meta de ${dia(meta.dataPlanejada)}`,
+    feita && real !== meta.duracaoPlanejada ? `Planejada para ${fmtMin(meta.duracaoPlanejada)}, feita em ${fmtMin(real)}` : `Tempo planejado: ${fmtMin(meta.duracaoPlanejada)}`,
+    meta.datasAnteriores?.length > 0 && `Remarcada: estava em ${meta.datasAnteriores.map(fmtDataCurta).join(", ")}`,
+    meta.fixada && !feita && "Fixada neste dia por você",
+    ehRevisao(meta) && CATEGORIAS[meta.categoria],
+    acertos != null ? `${String(Math.round(acertos * 10) / 10).replace(".", ",")}% de acertos em ${totalQ} questões deste tópico` : "Nenhuma questão registrada deste tópico",
+  ].filter(Boolean);
+  return (
+    <span className="meta-info" ref={caixa}>
+      <button type="button" className={`meta-info-botao${atrasada && !feita ? " meta-info-botao--atrasada" : ""}`}
+        aria-expanded={aberto} aria-label="Detalhes da meta" title="Detalhes da meta" onClick={() => setAberto((x) => !x)}>
+        <CalendarDays aria-hidden="true" />
+      </button>
+      {aberto && <ul className="meta-info-caixa" role="note">{linhas.map((l) => <li key={l}>{l}</li>)}</ul>}
+    </span>
+  );
+}
+
+/* Uma meta. O tópico é o título (é ele que se estuda); a matéria fica na
+   peça e no selo, com a cor de Materiais; embaixo, só a % vista do tópico;
+   os detalhes (dia, remarcação, acertos) ficam no calendário. Tocar no
    círculo conclui com o tempo planejado; tocar no tempo deixa informar
    outro; tocar de novo desfaz (24 h). v: a visão do aluno (itens, questões,
    subtópicos vistos). */
@@ -66,9 +103,7 @@ export function MetaLinha({ meta, atrasada, aoConcluir, aoDesfazer, aoMarcarVist
   const totalQ = questoes.reduce((x, q) => x + (q.total || 0), 0);
   const acertos = totalQ ? (questoes.reduce((x, q) => x + (q.acertos || 0), 0) / totalQ) * 100 : null;
   const alternar = () => (feita ? aoDesfazer?.(meta) : aoConcluir?.(meta));
-  const progresso = principal && !ehRevisao(meta) && (feita
-    ? principal.pctAntes != null && <>{pct(principal.pctAntes)} → <b>{pct(principal.pctDepois)}</b> visto{principal.concluiu ? " · tópico concluído" : ""}</>
-    : principal.pct != null && <>{pct(principal.pct)} visto</>);
+  const visto = principal && !ehRevisao(meta) ? (feita ? principal.pctDepois : principal.pct) : null;
 
   return (
     <article className={`meta${atrasada ? " meta--atrasada" : ""}${feita ? " meta--feita" : ""}`} style={{ "--cor": cor }}>
@@ -76,29 +111,32 @@ export function MetaLinha({ meta, atrasada, aoConcluir, aoDesfazer, aoMarcarVist
       <div className="meta-corpo">
         <div className="meta-selos">
           <span className="selo selo--materia">{nomeMateria}</span>
-          {atrasada && !feita
-            ? <span className="selo selo--perigo"><CalendarDays aria-hidden="true" />atrasada · {fmtDataCurta(meta.dataPlanejada)}</span>
-            : <span className="selo selo--dia"><CalendarDays aria-hidden="true" />meta do dia <b>{fmtDataCurta(feita ? meta.concluidaEm : meta.dataPlanejada)}</b></span>}
           {editando && !feita ? (
             <form className="meta-tempo" onSubmit={(e) => { e.preventDefault(); setEditando(false); aoConcluir?.(meta, Number(minutos)); }}>
               <input className="entrada num" type="number" min="1" max="720" value={minutos} onChange={(e) => setMinutos(e.target.value)} aria-label="Minutos estudados" autoFocus />
               <Botao type="submit" tamanho="sm" icone={Check} disabled={ocupado} aria-label="Concluir com este tempo" />
             </form>
           ) : (
-            <button type="button" className="selo selo--tempo meta-min" disabled={feita || somenteLeitura} onClick={() => setEditando(true)} title={feita ? undefined : "Estudou outro tempo? Toque para informar"}>
-              <Clock4 aria-hidden="true" />{fmtMin(tempo)} de {ehRevisao(meta) ? "revisão" : "estudo"}
+            <button type="button" className="selo selo--tempo meta-min" disabled={feita || somenteLeitura} onClick={() => setEditando(true)}
+              title={feita ? undefined : "Estudou outro tempo? Toque para informar"} aria-label={`${fmtMin(tempo)} de ${ehRevisao(meta) ? "revisão" : "estudo"}${feita ? "" : ". Toque para informar outro tempo"}`}>
+              <Clock4 aria-hidden="true" />{fmtMin(tempo)}
             </button>
           )}
-          {acertos != null && <span className="selo"><b>{String(Math.round(acertos * 10) / 10).replace(".", ",")}%</b> de acertos</span>}
-          {meta.fixada && !feita && <span className="selo" title="Você pôs neste dia"><Pin aria-hidden="true" />fixada</span>}
+          <InfoMeta meta={meta} atrasada={atrasada} feita={feita} acertos={acertos} totalQ={totalQ} hoje={v?.hoje} />
         </div>
 
         <h3 className="meta-titulo">{titulo}</h3>
-        <p className="meta-linha">
-          {ehRevisao(meta) ? "Revisão" : nomeMateria}
-          {progresso && <> · <span className="meta-progresso num">{progresso}</span></>}
-          {!principal && meta.semConteudo && " · conteúdo da matéria concluído: revise ou adiante outra"}
-        </p>
+        {visto != null ? (
+          <p className="meta-visto num">
+            <span className="meta-visto-barra" aria-hidden="true"><i style={{ width: pct(visto) }} /></span>
+            {feita && principal.pctAntes != null ? <>{pct(principal.pctAntes)} → <b>{pct(principal.pctDepois)}</b> visto</> : <>{pct(visto)} visto</>}
+            {feita && principal.concluiu && " · tópico concluído"}
+          </p>
+        ) : ehRevisao(meta) ? (
+          <p className="meta-visto">Revisão</p>
+        ) : !principal && meta.semConteudo ? (
+          <p className="meta-visto">Conteúdo da matéria concluído: revise ou adiante outra</p>
+        ) : null}
         {partes.length > 1 && (
           <p className="meta-segue">
             <ArrowRight aria-hidden="true" />
@@ -116,8 +154,7 @@ export function MetaLinha({ meta, atrasada, aoConcluir, aoDesfazer, aoMarcarVist
       </div>
 
       <div className="meta-concluir">
-        <span>{feita ? "Meta concluída" : "Concluir"}</span>
-        <small className="meta-xp num">+{tempo * XP.porMinuto + XP.porMeta} XP</small>
+        <span>{feita ? "Concluída" : "Concluir"}</span>
         <button type="button" className="check check--grande" aria-pressed={feita} disabled={ocupado || somenteLeitura} onClick={alternar}
           aria-label={`${feita ? "Desmarcar" : "Concluir"} ${titulo}, ${fmtMin(tempo)}`}>
           {feita && <Check aria-hidden="true" />}
@@ -127,9 +164,7 @@ export function MetaLinha({ meta, atrasada, aoConcluir, aoDesfazer, aoMarcarVist
   );
 }
 
-const DIA_LONGO = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-const diaLongo = (iso) => DIA_LONGO[new Date(`${iso}T12:00:00`).getDay()];
 const diaEMes = (iso) => `${Number(iso.slice(8, 10))} de ${MESES[Number(iso.slice(5, 7)) - 1]}`;
 const SEMANAS_ATRAS = 26; // quanto dá para voltar olhando o que já foi feito
 const minutosDa = (m) => (m.status === "concluida" ? m.duracaoReal || m.duracaoPlanejada : m.duracaoPlanejada);

@@ -2,17 +2,17 @@
 
 React 19 + Vite. Dois papéis, **aluno** e **moderador**, sobre dados reais.
 
-- **Aluno**: Dashboard em clima de jogo: o placar no topo (nível e XP,
-  metas da semana, ofensiva com os dias estudados, contagem até a prova) e
-  duas abas. **Hoje**: as metas do dia (cada uma com a peça da matéria e o
-  XP que vale), o anel de XP do dia, os números (metas, tempo, questões da
-  semana, edital) e o foco (o conteúdo com menos acerto em 30 dias).
-  **Semana**: segunda a domingo em colunas, uma semana por vez, com setas e
-  "Voltar para esta semana", arrastar (ou tocar) para outro dia e as horas
-  de cada matéria no rodapé; no celular, um dia embaixo do outro. O XP sai
-  dos registros (`core/gamificacao.js`: 1 por minuto estudado, 2 por
-  questão, +20 por meta concluída); nada é gravado à parte. Sem ranking:
-  um aluno não vê dados de outro.
+- **Aluno**: Dashboard: o placar no topo (metas cumpridas na semana,
+  ofensiva com os dias estudados, horas estudadas no total e na semana,
+  contagem até a prova) e duas abas. **Hoje**: as metas do dia (peça e selo
+  da matéria, o tempo, um calendário que abre os detalhes da meta e a % vista
+  do tópico), o tempo de hoje contra o das metas, metas, questões da semana,
+  edital e o foco (o conteúdo com menos acerto em 30 dias). **Semana**:
+  segunda a domingo em colunas, uma semana por vez, com setas e "Voltar para
+  esta semana", arrastar (ou tocar) para outro dia e as horas de cada matéria
+  no rodapé; no celular, um dia embaixo do outro. Tudo sai dos registros
+  (`core/placar.js` e o tempo focado do Desempenho); nada é gravado à parte.
+  Sem ranking: um aluno não vê dados de outro.
   Depois do Dashboard,
   Edital (matérias em blocos → fila de estudo de cada matéria; marca o que
   já viu, toca no riscado para ver de novo, arrasta para mudar a ordem,
