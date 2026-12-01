@@ -7,7 +7,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Bell, CalendarCheck, CheckCircle2, ChevronDown, Flame, Moon, NotebookPen, RotateCcw, Sun, Target } from "lucide-react";
+import { Bell, CheckCircle2, ChevronDown, Moon, NotebookPen, RotateCcw, Sun } from "lucide-react";
 import { useApp } from "../../state/AppContext.jsx";
 import { useAcao, useAlunos, useBoasVindas, useConfigTextos, useModelos, useTextosDeTodos, useTodosPlanos } from "../../state/hooks.js";
 import { MENU_ALUNO } from "../../navegacao.js";
@@ -17,6 +17,7 @@ import {
 } from "../../textos.js";
 import { Botao, Campo, Carregando, Frase, Marca } from "../../ui/ui.jsx";
 import { FotoProfessor } from "../Login.jsx";
+import { PlacarAluno } from "../aluno/Placar.jsx";
 
 const Ctx = createContext(null);
 const NOME_ORIGEM = { jornada: "da jornada", curso: "do grupo do curso", vestibular: "do grupo do vestibular", geral: "de “Todos os alunos”", padrão: "do padrão da plataforma" };
@@ -135,17 +136,7 @@ function ConteudoDaTela({ tela, nome, hero }) {
   if (tela === "inicio") {
     return (
       <>
-        <section className="cartao saudacao">
-          <div className="saudacao-quem">
-            <span className="saudacao-avatar" aria-hidden="true">{nome.charAt(0)}</span>
-            <div><h1><Editavel chave="painel.dashboard.saudacao" /></h1><p>Hoje · data e vestibular do aluno</p></div>
-          </div>
-          <ul className="saudacao-numeros" aria-hidden="true">
-            <li style={{ "--cor-numero": "#4f5cf6" }}><span className="saudacao-icone"><CalendarCheck /></span><b className="num">–</b><small>dias estudados nos últimos 30</small></li>
-            <li style={{ "--cor-numero": "#e2761b" }}><span className="saudacao-icone"><Flame /></span><b className="num">–</b><small>dias seguidos</small></li>
-            <li style={{ "--cor-numero": "#1e8f63" }}><span className="saudacao-icone"><Target /></span><b className="num">–</b><small>do edital visto</small></li>
-          </ul>
-        </section>
+        <PlacarAluno nome={nome} titulo={<Editavel chave="painel.dashboard.saudacao" />} data="Hoje · data do dia" linha="Contagem até a prova (ou a jornada do aluno)" />
         <p className="previa-legenda">Quando o dia não tem metas:</p>
         <div className="cartao">
           <div className="vazio">
@@ -154,7 +145,7 @@ function ConteudoDaTela({ tela, nome, hero }) {
             <p><Editavel chave="painel.dashboard.vazioTexto" /></p>
           </div>
         </div>
-        <p className="previa-legenda">Na visão “2 semanas”:</p>
+        <p className="previa-legenda">Na visão “Semana”:</p>
         <p className="previa-linha"><Editavel chave="painel.semana.texto" /></p>
       </>
     );

@@ -72,7 +72,7 @@ export const TEXTOS = {
   "painel.dashboard.saudacao": { grupo: "painel", tela: "inicio", tipo: "titulo", rotulo: "Saudação do Dashboard", padrao: "{saudacao}, *{nome}*." },
   "painel.dashboard.vazioTitulo": { grupo: "painel", tela: "inicio", tipo: "linha", rotulo: "Dia sem metas: título", padrao: "Nenhuma meta para hoje" },
   "painel.dashboard.vazioTexto": { grupo: "painel", tela: "inicio", tipo: "paragrafo", rotulo: "Dia sem metas: texto", padrao: "Dia livre no seu plano. Use para revisar ou registrar estudo por fora." },
-  "painel.semana.texto": { grupo: "painel", tela: "inicio", tipo: "paragrafo", rotulo: "Instrução das 2 semanas", padrao: "Arraste uma meta para outro dia, ou toque nela e depois no dia: ela fica fixada lá e o resto se ajusta." },
+  "painel.semana.texto": { grupo: "painel", tela: "inicio", tipo: "paragrafo", rotulo: "Instrução da semana", padrao: "Arraste uma meta para outro dia, ou toque nela e depois no dia: ela fica fixada lá e o resto se ajusta." },
 
   ...cabecalho("plano", { eyebrow: "Seu conteúdo programático", titulo: "Seu *edital*", texto: "Toque numa matéria para ver a fila de estudo. Arraste para mudar a ordem, ajuste os tempos, marque o que já domina e toque num tópico riscado para ver de novo." }),
   ...cabecalho("desempenho", { eyebrow: "Seus números", titulo: "Seu *desempenho*", texto: "O que está indo bem, onde está o gargalo e o que corrigir agora. Tudo calculado dos seus registros; a comparação é só com você mesmo." }),

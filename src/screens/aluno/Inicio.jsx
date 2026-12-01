@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, BellRing, BookOpen, CalendarCheck, CheckCircle2, FileQuestion, Flame, ListChecks, PenLine, Target, Zap } from "lucide-react";
+import { AlertTriangle, BellRing, BookOpen, CalendarCheck, CalendarDays, CheckCircle2, FileQuestion, ListChecks, PenLine, Zap } from "lucide-react";
 import { fmtMin } from "../../core/nucleo.js";
 import { useApp } from "../../state/AppContext.jsx";
 import { errosDeCampo, useAcao, useDevolutivas, useEu, useFrases, useNotificacoes } from "../../state/hooks.js";
 import { useVisaoAluno } from "../../state/aluno.js";
 import { SeletorConteudo } from "../../ui/Conteudo.jsx";
-import { Barra, Botao, Campo, Carregando, Dialogo, Frase, MensagemErro, Vazio } from "../../ui/ui.jsx";
-import { Agenda, MetaLinha, ResumoSemana } from "./Metas.jsx";
+import { Botao, Campo, Carregando, Dialogo, Frase, MensagemErro, Vazio } from "../../ui/ui.jsx";
+import { Agenda, MetaLinha } from "./Metas.jsx";
+import { CartaoFoco, CartaoXpDia, Contadores, PlacarAluno } from "./Placar.jsx";
 import { FormQuestoes } from "../comum/Registros.jsx";
 import { AvisoLinha, LerAviso } from "./Avisos.jsx";
 
@@ -102,9 +103,17 @@ function RegistrarEstudo({ aberto, fechar, v }) {
   );
 }
 
-const VISOES = [["hoje", "Hoje"], ["agenda", "2 semanas"]];
+const VISOES = [["hoje", "Hoje", CalendarCheck], ["semana", "Semana", CalendarDays]];
 
-/* Dashboard: o dia (metas, atrasadas, registro rápido) ou as duas semanas. */
+/* Linha de baixo da saudação: a contagem até a prova, se houver data. */
+function LinhaDaProva({ dias, vestibular }) {
+  if (dias == null) return vestibular ? <>Sua jornada: <b>{vestibular}</b></> : null;
+  if (dias === 0) return <>É hoje: <b>boa prova{vestibular ? ` na ${vestibular}` : ""}!</b></>;
+  return <>Faltam <b className="num">{dias} {dias === 1 ? "dia" : "dias"}</b> para a {vestibular || "prova"}</>;
+}
+
+/* Dashboard: o placar no topo e, abaixo, o dia (metas, XP e números) ou a
+   semana em colunas. */
 export default function Inicio() {
   const { s } = useApp();
   const eu = useEu();
@@ -113,7 +122,7 @@ export default function Inicio() {
   const avisos = useNotificacoes(eu.id) || [];
   const devolutivas = useDevolutivas(eu.id) || [];
   const [params, setParams] = useSearchParams();
-  const visao = ["agenda", "semana"].includes(params.get("ver")) ? "agenda" : "hoje";
+  const visao = ["agenda", "semana"].includes(params.get("ver")) ? "semana" : "hoje";
   const [estudo, setEstudo] = useState(false);
   const [questoes, setQuestoes] = useState(false);
   const [retornoQuestoes, setRetornoQuestoes] = useState("");
@@ -124,9 +133,7 @@ export default function Inicio() {
   const novos = avisos.filter((n) => !n.lidaEm);
   const redacoesNovas = devolutivas.filter((d) => !d.lida).length;
   const dataHoje = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-  const pctDia = v.totalHoje ? Math.round((v.feitasHoje / v.totalHoje) * 100) : 0;
   const vest = v.ind.vestibular(v.aluno?.vestibularId);
-  const c30 = v.consistencia30;
 
   const concluir = (meta, minutos) => executar(() => s.metas.concluir(eu.id, meta.id, minutos ? { minutos } : {}));
   const desfazer = (meta) => executar(() => s.metas.desfazer(eu.id, meta.id));
@@ -135,33 +142,21 @@ export default function Inicio() {
 
   return (
     <>
-      <section className="cartao saudacao" aria-label="Seu resumo">
-        <div className="saudacao-quem">
-          <span className="saudacao-avatar" aria-hidden="true">{(v.aluno?.nome || eu.nome || "?").charAt(0)}</span>
-          <div>
-            <h1><Frase texto={t("painel.dashboard.saudacao")} /></h1>
-            <p>{dataHoje}{vest ? ` · ${vest.nome}` : ""}</p>
-          </div>
-        </div>
-        <ul className="saudacao-numeros">
-          <li style={{ "--cor-numero": "#4f5cf6" }}><span className="saudacao-icone"><CalendarCheck aria-hidden="true" /></span><b className="num">{c30.diasEstudados}</b><small>dias estudados nos últimos 30</small></li>
-          <li style={{ "--cor-numero": "#e2761b" }}><span className="saudacao-icone"><Flame aria-hidden="true" /></span><b className="num">{c30.sequenciaAtual}</b><small>{c30.sequenciaAtual === 1 ? "dia seguido" : "dias seguidos"}</small></li>
-          <li style={{ "--cor-numero": "#1e8f63" }}><span className="saudacao-icone"><Target aria-hidden="true" /></span><b className="num">{v.progressoPlano ? `${String(v.progressoPlano.pct).replace(".", ",")}%` : "–"}</b><small>do edital visto</small></li>
-        </ul>
-      </section>
+      <PlacarAluno
+        nome={v.aluno?.nome || eu.nome}
+        titulo={<Frase texto={t("painel.dashboard.saudacao")} />}
+        data={dataHoje}
+        linha={<LinhaDaProva dias={v.placar?.diasParaProva} vestibular={vest?.nome} />}
+        placar={v.placar}
+        semana={v.semana}
+      />
 
-      <div className="barra-dia">
-        <div className="filtros filtros--compacto" role="tablist" aria-label="Ver">
-          {VISOES.map(([k, nome]) => (
-            <button key={k} type="button" role="tab" className="filtro" aria-selected={visao === k} onClick={() => setParams(k === "hoje" ? {} : { ver: k }, { replace: true })}>{nome}</button>
-          ))}
-        </div>
-        {visao === "hoje" && v.totalHoje > 0 && (
-          <div className="progresso-dia">
-            <div className="num">{v.feitasHoje} de {v.totalHoje} metas de hoje</div>
-            <Barra valor={pctDia} />
-          </div>
-        )}
+      <div className="abas-painel" role="tablist" aria-label="Ver">
+        {VISOES.map(([k, nome, Icone]) => (
+          <button key={k} type="button" role="tab" aria-selected={visao === k} onClick={() => setParams(k === "hoje" ? {} : { ver: k }, { replace: true })}>
+            <Icone aria-hidden="true" />{nome}
+          </button>
+        ))}
       </div>
 
       {novos.length > 0 && (
@@ -183,42 +178,44 @@ export default function Inicio() {
 
       {v.plano === null ? (
         <div className="cartao"><Vazio icone={ListChecks} titulo="Seu edital ainda não foi montado" texto="Assim que o professor aplicar a sua jornada, as metas de cada dia aparecem aqui." /></div>
-      ) : visao === "agenda" ? <Agenda v={v} texto={t("painel.semana.texto")} /> : (
-        <>
-          <div className="faixa">
-            <span>
-              Hoje: <b className="num">{fmtMin(v.minutosHoje)}</b> estudados{v.questoesHoje ? <>, <b className="num">{v.questoesHoje}</b> questões</> : null}
-            </span>
-            {v.atrasos?.quantidade > 0 && (
-              <Link to="/aluno/edital" className="faixa-atraso"><AlertTriangle aria-hidden="true" />{v.atrasos.quantidade} {v.atrasos.quantidade === 1 ? "tópico atrasado" : "tópicos atrasados"}</Link>
-            )}
-          </div>
-          <MensagemErro erro={erro} />
+      ) : visao === "semana" ? <Agenda v={v} texto={t("painel.semana.texto")} /> : (
+        <div className="painel-dia">
+          <CartaoXpDia ganho={v.placar.xpHoje} alvo={v.placar.alvoHoje} />
 
-          {v.atrasadas.length > 0 && (
-            <section className="secao" aria-label="Metas atrasadas">
-              <span className="eyebrow perigo">Atrasadas</span>
-              {v.atrasadas.map((m) => linha(m, true))}
-            </section>
-          )}
+          <section className="painel-metas" aria-labelledby="t-metas">
+            <header className="painel-metas-topo">
+              <h2 id="t-metas">Metas de hoje</h2>
+              {v.totalHoje > 0 && <span className="num">{v.feitasHoje} de {v.totalHoje}</span>}
+              {v.atrasos?.quantidade > 0 && (
+                <Link to="/aluno/edital" className="faixa-atraso"><AlertTriangle aria-hidden="true" />{v.atrasos.quantidade} {v.atrasos.quantidade === 1 ? "tópico atrasado" : "tópicos atrasados"}</Link>
+              )}
+            </header>
+            <MensagemErro erro={erro} />
 
-          <section className="secao" aria-label="Metas de hoje">
-            {v.atrasadas.length > 0 && <span className="eyebrow">Hoje</span>}
-            {v.metasHoje.map((m) => linha(m, false))}
-            {v.metasHoje.length === 0 && (
-              <div className="cartao"><Vazio icone={CheckCircle2} titulo={t("painel.dashboard.vazioTitulo")} texto={t("painel.dashboard.vazioTexto")} /></div>
+            {v.atrasadas.length > 0 && (
+              <div className="secao" aria-label="Metas atrasadas">
+                <span className="eyebrow perigo">Atrasadas</span>
+                {v.atrasadas.map((m) => linha(m, true))}
+              </div>
             )}
+
+            <div className="secao" aria-label="Metas do dia">
+              {v.atrasadas.length > 0 && <span className="eyebrow">Hoje</span>}
+              {v.metasHoje.map((m) => linha(m, false))}
+              {v.metasHoje.length === 0 && (
+                <div className="cartao"><Vazio icone={CheckCircle2} titulo={t("painel.dashboard.vazioTitulo")} texto={t("painel.dashboard.vazioTexto")} /></div>
+              )}
+            </div>
+
+            <div className="acoes-painel">
+              <Botao variante="vidro" icone={FileQuestion} onClick={() => setQuestoes(true)}>Registrar questões</Botao>
+              <Botao variante="vidro" icone={BookOpen} onClick={() => setEstudo(true)}>Registrar estudo</Botao>
+            </div>
           </section>
 
-          <button type="button" className="resumo-link" onClick={() => setParams({ ver: "agenda" }, { replace: true })} aria-label="Ver as duas semanas">
-            <ResumoSemana semana={v.semana} compacto />
-          </button>
-
-          <div className="acoes-painel">
-            <Botao variante="vidro" icone={FileQuestion} onClick={() => setQuestoes(true)}>Registrar questões</Botao>
-            <Botao variante="vidro" icone={BookOpen} onClick={() => setEstudo(true)}>Registrar estudo</Botao>
-          </div>
-        </>
+          <Contadores v={v} />
+          <CartaoFoco foco={v.placar.foco} avaliados={v.placar.focosAvaliados} aoRegistrar={() => setQuestoes(true)} />
+        </div>
       )}
 
       {estudo && <RegistrarEstudo aberto={estudo} fechar={() => setEstudo(false)} v={v} />}

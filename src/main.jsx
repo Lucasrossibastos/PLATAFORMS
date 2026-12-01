@@ -7,6 +7,7 @@ import "./styles/hero.css";
 import "./styles/app.css";
 import "./styles/conteudo.css";
 import "./styles/plataforma.css";
+import "./styles/painel.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

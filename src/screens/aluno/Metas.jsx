@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, Check, Clock4, Hand, Lightbulb, Pin, RotateCcw, TriangleAlert } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock4, Hand, Lightbulb, Pin, RotateCcw, TriangleAlert } from "lucide-react";
 import { fmtMin } from "../../core/nucleo.js";
-import { fmtDataCurta, inicioDaSemana, somarDias } from "../../core/datas.js";
+import { diasEntre, fmtDataCurta, inicioDaSemana, somarDias } from "../../core/datas.js";
 import { ehProgressao, HORIZONTE_DIAS } from "../../core/motorMetas.js";
+import { resumoDaSemana } from "../../core/metas.js";
+import { XP } from "../../core/gamificacao.js";
 import { useApp } from "../../state/AppContext.jsx";
 import { useAcao } from "../../state/hooks.js";
-import { Barra, Botao, MensagemErro } from "../../ui/ui.jsx";
+import { Botao, MensagemErro } from "../../ui/ui.jsx";
 import { IconeArea, useVisualMateria } from "../../ui/Areas.jsx";
+import { Peca } from "./Placar.jsx";
 
-const DIA_CURTO = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-const diaDaSemana = (iso) => DIA_CURTO[new Date(`${iso}T12:00:00`).getDay()];
 const pct = (x) => `${Math.round((x || 0) * 100)}%`;
 const ehRevisao = (m) => !ehProgressao(m);
 
@@ -71,9 +72,10 @@ export function MetaLinha({ meta, atrasada, aoConcluir, aoDesfazer, aoMarcarVist
 
   return (
     <article className={`meta${atrasada ? " meta--atrasada" : ""}${feita ? " meta--feita" : ""}`} style={{ "--cor": cor }}>
+      <Peca cor={cor} className="meta-peca"><IconeArea icone={icone} /></Peca>
       <div className="meta-corpo">
         <div className="meta-selos">
-          <span className="selo selo--materia"><IconeArea icone={icone} />{nomeMateria}</span>
+          <span className="selo selo--materia">{nomeMateria}</span>
           {atrasada && !feita
             ? <span className="selo selo--perigo"><CalendarDays aria-hidden="true" />atrasada · {fmtDataCurta(meta.dataPlanejada)}</span>
             : <span className="selo selo--dia"><CalendarDays aria-hidden="true" />meta do dia <b>{fmtDataCurta(feita ? meta.concluidaEm : meta.dataPlanejada)}</b></span>}
@@ -115,6 +117,7 @@ export function MetaLinha({ meta, atrasada, aoConcluir, aoDesfazer, aoMarcarVist
 
       <div className="meta-concluir">
         <span>{feita ? "Meta concluída" : "Concluir"}</span>
+        <small className="meta-xp num">+{tempo * XP.porMinuto + XP.porMeta} XP</small>
         <button type="button" className="check check--grande" aria-pressed={feita} disabled={ocupado || somenteLeitura} onClick={alternar}
           aria-label={`${feita ? "Desmarcar" : "Concluir"} ${titulo}, ${fmtMin(tempo)}`}>
           {feita && <Check aria-hidden="true" />}
@@ -124,38 +127,27 @@ export function MetaLinha({ meta, atrasada, aoConcluir, aoDesfazer, aoMarcarVist
   );
 }
 
-/* Resumo da semana (segunda a domingo), dos registros das metas. */
-export function ResumoSemana({ semana, compacto }) {
-  const r = semana.resumo;
-  const leg = semana.legado; // semana em que o sistema antigo ainda valia
-  const metas = r.metas + (leg?.metas || 0);
-  const cumpridas = r.cumpridas + (leg?.cumpridas || 0);
-  const planejado = r.minutosPlanejados + (leg?.minutosPlanejados || 0);
-  const feito = r.minutosFeitos + (leg?.minutosFeitos || 0);
-  const naoCumpridas = r.naoCumpridas + (leg?.naoCumpridas || 0);
-  // tempo por tipo: estudo (progressão, inclusive tópico visto de novo) e revisão
-  const feitoEm = (ks) => ks.reduce((x, k) => x + (r.porCategoria[k]?.minutosFeitos || 0), 0);
-  const cats = [["Estudo", feitoEm(["progressao", "rever_do_zero"])], ["Revisão", feitoEm(["revisao_recorrente", "revisao_automatica"])]].filter(([, min]) => min > 0);
-  return (
-    <div className={`resumo-semana${compacto ? " resumo-semana--compacto" : ""}`}>
-      <div className="resumo-semana-topo">
-        <span>Semana {fmtDataCurta(semana.inicio)}–{fmtDataCurta(semana.fim)}</span>
-        <b className="num">{cumpridas} de {metas} metas · {fmtMin(feito)} de {fmtMin(planejado)}</b>
-      </div>
-      <Barra valor={metas ? (cumpridas / metas) * 100 : 0} />
-      {!compacto && (cats.length > 0 || naoCumpridas > 0) && (
-        <p className="resumo-semana-cats">
-          {cats.map(([k, min]) => <span key={k}>{k}: <b className="num">{fmtMin(min)}</b></span>)}
-          {naoCumpridas > 0 && <span className="perigo">{naoCumpridas} não {naoCumpridas === 1 ? "cumprida" : "cumpridas"}</span>}
-        </p>
-      )}
-    </div>
-  );
+const DIA_LONGO = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const diaLongo = (iso) => DIA_LONGO[new Date(`${iso}T12:00:00`).getDay()];
+const diaEMes = (iso) => `${Number(iso.slice(8, 10))} de ${MESES[Number(iso.slice(5, 7)) - 1]}`;
+const SEMANAS_ATRAS = 26; // quanto dá para voltar olhando o que já foi feito
+const minutosDa = (m) => (m.status === "concluida" ? m.duracaoReal || m.duracaoPlanejada : m.duracaoPlanejada);
+
+function nomeDaSemana(ini, atual) {
+  const k = Math.round(diasEntre(atual, ini) / 7);
+  if (k === 0) return "Esta semana";
+  if (k === 1) return "Próxima semana";
+  if (k === -1) return "Semana passada";
+  return k > 1 ? `Daqui a ${k} semanas` : `Há ${-k} semanas`;
 }
 
-/* As duas semanas de metas. Mover: arrastar (mouse) ou tocar na meta e
-   depois no dia (celular e teclado). Meta movida fica fixada no dia; o resto
-   se reorganiza em volta dela. */
+/* A semana em colunas, de segunda a domingo, uma semana por vez: as metas de
+   cada dia com o tempo e a matéria, e no rodapé as horas de cada matéria.
+   Dias que passaram mostram o que foi feito (e o que ficou para trás);
+   hoje e os próximos, o que o motor planejou. Mover: arrastar (mouse) ou
+   tocar na meta e depois no dia (celular e teclado); a meta movida fica
+   fixada no dia e o resto se reorganiza em volta dela. */
 export function Agenda({ v, somenteLeitura, texto }) {
   const { s, ind } = useApp();
   const visual = useVisualMateria();
@@ -165,100 +157,143 @@ export function Agenda({ v, somenteLeitura, texto }) {
   const { executar, ocupado, erro } = useAcao();
   const alunoId = v.aluno.id;
   const hoje = v.hoje;
-  const fim = somarDias(hoje, HORIZONTE_DIAS - 1);
+  const atual = inicioDaSemana(hoje);
+  const fimHorizonte = somarDias(hoje, HORIZONTE_DIAS - 1);
+  const ultima = inicioDaSemana(fimHorizonte);
+  const primeiraComMeta = v.metas.reduce((x, m) => (m.dataPlanejada && m.dataPlanejada < x ? m.dataPlanejada : x), hoje);
+  const primeira = [inicioDaSemana(primeiraComMeta), somarDias(atual, -7 * SEMANAS_ATRAS)].sort().pop();
+  const [ini, setIni] = useState(atual);
+  const semanaIni = ini < primeira ? primeira : ini > ultima ? ultima : ini;
+  const fim = somarDias(semanaIni, 6);
+  const datas = Array.from({ length: 7 }, (_, i) => somarDias(semanaIni, i));
   const porData = new Map(v.dias.map((d) => [d.data, d]));
-  // dias que já passaram nesta semana: o que foi feito em cada um
-  const feitasEm = (data) => v.metas.filter((m) => m.status === "concluida" && m.concluidaEm === data).map(v.detalhar);
-  const semanas = [];
-  for (let ini = inicioDaSemana(hoje); ini <= fim; ini = somarDias(ini, 7)) {
-    semanas.push(Array.from({ length: 7 }, (_, i) => somarDias(ini, i)).filter((d) => d <= fim));
-  }
+
+  // o que cada dia mostra: feito (no dia em que foi feito), atrasado (no dia
+  // planejado) e, de hoje em diante, o plano do motor
+  const doDia = (data) => {
+    if (data >= hoje) return porData.get(data)?.metas || [];
+    const feitas = v.metas.filter((m) => m.status === "concluida" && m.concluidaEm === data);
+    const atrasadas = v.metas.filter((m) => m.status === "pendente" && m.dataPlanejada === data);
+    return [...feitas, ...atrasadas].map(v.detalhar);
+  };
+  const colunas = datas.map((data) => ({ data, metas: doDia(data), dia: porData.get(data) }));
+
+  const resumo = resumoDaSemana(v.metas, semanaIni, fim, hoje);
+  const leg = semanaIni === atual ? v.semana?.legado : null; // semana em que o sistema antigo ainda valia
+  const metas = resumo.metas + (leg?.metas || 0);
+  const cumpridas = resumo.cumpridas + (leg?.cumpridas || 0);
+  const porMateria = new Map();
+  colunas.forEach((c) => c.metas.forEach((m) => porMateria.set(m.materiaId, (porMateria.get(m.materiaId) || 0) + minutosDa(m))));
+  const materias = [...porMateria.entries()].sort((a, b) => b[1] - a[1]);
+  const totalSemana = materias.reduce((x, [, min]) => x + min, 0);
+
   const origem = selecao || arrastando;
   const mover = (id, para) => {
     setArrastando(null); setSobre(null); setSelecao(null);
     executar(() => s.metas.mover(alunoId, id, para));
   };
+  const irPara = (novo) => setIni(novo < primeira ? primeira : novo > ultima ? ultima : novo);
 
   return (
-    <>
-      <div className="faixa">
-        <ResumoSemana semana={v.semana} />
-        {v.fixadas > 0 && !somenteLeitura && (
-          <Botao variante="vidro" tamanho="sm" icone={RotateCcw} disabled={ocupado} onClick={() => executar(() => s.metas.reorganizar(alunoId))}>Organizar de novo</Botao>
-        )}
-      </div>
-      {texto && !somenteLeitura && <p className="previa-linha agenda-dica">{texto}</p>}
+    <section className="grade-semana" aria-labelledby="t-semana">
+      <header className="grade-semana-topo">
+        <div>
+          <span className="grade-semana-nome">{nomeDaSemana(semanaIni, atual)}</span>
+          <h2 id="t-semana">{diaEMes(semanaIni)} – {diaEMes(fim)}</h2>
+          <p className="grade-semana-resumo num">
+            <b>{cumpridas}</b> de <b>{metas}</b> {metas === 1 ? "meta cumprida" : "metas cumpridas"}
+            {resumo.naoCumpridas > 0 && <span className="perigo"> · {resumo.naoCumpridas} {resumo.naoCumpridas === 1 ? "ficou" : "ficaram"} para trás</span>}
+          </p>
+        </div>
+        <div className="grade-semana-nav">
+          {v.fixadas > 0 && !somenteLeitura && semanaIni >= atual && (
+            <Botao variante="vidro" tamanho="sm" icone={RotateCcw} disabled={ocupado} onClick={() => executar(() => s.metas.reorganizar(alunoId))}>Organizar de novo</Botao>
+          )}
+          <button type="button" className="botao-seta" onClick={() => irPara(somarDias(semanaIni, -7))} disabled={semanaIni <= primeira} aria-label="Semana anterior"><ChevronLeft aria-hidden="true" /></button>
+          <button type="button" className="botao-seta" onClick={() => irPara(somarDias(semanaIni, 7))} disabled={semanaIni >= ultima} aria-label="Próxima semana"><ChevronRight aria-hidden="true" /></button>
+          {semanaIni !== atual && <button type="button" className="botao-voltar-semana" onClick={() => setIni(atual)}>Voltar para esta semana</button>}
+        </div>
+      </header>
+      {texto && !somenteLeitura && <p className="grade-semana-dica">{texto}</p>}
       <MensagemErro erro={erro} />
-      {v.atrasadas.length > 0 && (
-        <div className="aviso aviso--erro"><TriangleAlert aria-hidden="true" />{v.atrasadas.length} {v.atrasadas.length === 1 ? "meta atrasada" : "metas atrasadas"}: aparecem na lista de hoje.</div>
-      )}
 
-      {semanas.map((datas, w) => (
-        <section key={datas[0]} className="agenda-semana" aria-label={w === 0 ? "Esta semana" : `Semana de ${fmtDataCurta(datas[0])}`}>
-          <h2 className="eyebrow">{w === 0 ? "Esta semana" : w === 1 ? "Próxima semana" : `A partir de ${fmtDataCurta(datas[0])}`}</h2>
-          <div className="semana-grade">
-            {datas.map((data) => {
-              const passado = data < hoje;
-              const dia = porData.get(data);
-              const metas = passado ? feitasEm(data) : dia?.metas || [];
-              const alvo = !somenteLeitura && origem && !passado && origem.de !== data;
-              const disponivel = dia?.disponivel ?? 0;
-              const planejado = dia?.planejado ?? metas.reduce((x, m) => x + (m.duracaoReal || m.duracaoPlanejada), 0);
-              const classes = ["dia", data === hoje && "dia--hoje", passado && "dia--passado", alvo && (sobre === data || selecao) && "dia--alvo", dia?.conflito && "dia--conflito"].filter(Boolean).join(" ");
-              return (
-                <section key={data} className={classes} aria-label={`${diaDaSemana(data)}, ${fmtDataCurta(data)}`}
-                  onDragOver={(e) => { if (alvo) { e.preventDefault(); setSobre(data); } }}
-                  onDragLeave={() => setSobre(null)}
-                  onDrop={() => arrastando && alvo && mover(arrastando.id, data)}>
-                  <div className="dia-topo">
-                    <strong>{data === hoje ? "Hoje" : diaDaSemana(data)}</strong>
-                    <span>{fmtDataCurta(data)}</span>
-                  </div>
-                  {!passado && (
-                    <div className="dia-topo dia-carga">
-                      <span>{metas.filter((m) => m.status === "concluida").length}/{metas.length}</span>
-                      <span className={planejado > disponivel ? "txt-erro" : undefined}>{fmtMin(planejado)} de {fmtMin(disponivel)}</span>
-                    </div>
-                  )}
-                  {dia?.conflito && (
-                    <p className="dia-conflito"><TriangleAlert aria-hidden="true" />Revisões ({fmtMin(dia.conflito.minutosRevisoes)}) passam do dia</p>
-                  )}
-                  {metas.map((m) => {
-                    const cor = visual(m.materiaId).cor;
-                    const materia = ind?.nomeMateria(m.materiaId);
-                    const topico = m.partes?.[0]?.topicoId || m.topicoId;
-                    const nome = topico ? ind?.nomeTopico(topico) : materia; // o tópico é o que se estuda
-                    const texto = (
-                      <>
-                        <strong>{nome}{m.fixada && m.status === "pendente" && <Pin aria-label="fixada" />}</strong>
-                        <span className="chip-materia">{materia}{ehRevisao(m) ? " · revisão" : ""}</span>
-                        <span className="num">{fmtMin(m.status === "concluida" ? m.duracaoReal || m.duracaoPlanejada : m.duracaoPlanejada)}</span>
-                      </>
-                    );
-                    if (m.status === "concluida" || somenteLeitura) return <div key={m.id} className={`chip${m.status === "concluida" ? " chip--feita" : ""}`} style={{ "--cor": cor }}>{texto}</div>;
-                    const selecionada = selecao?.id === m.id;
-                    return (
-                      <button key={m.id} type="button" draggable disabled={ocupado}
-                        className={`chip${selecionada ? " chip--selecionada" : ""}${arrastando?.id === m.id ? " chip--arrastando" : ""}`}
-                        style={{ "--cor": cor }} aria-pressed={selecionada}
-                        aria-label={`${nome}, ${fmtMin(m.duracaoPlanejada)}. ${selecionada ? "Selecionada: escolha o dia" : "Levar para outro dia"}`}
-                        onDragStart={() => { setSelecao(null); setArrastando({ id: m.id, de: data }); }}
-                        onDragEnd={() => { setArrastando(null); setSobre(null); }}
-                        onClick={() => setSelecao(selecionada ? null : { id: m.id, de: data, nome })}>
-                        {texto}
-                      </button>
-                    );
-                  })}
-                  {metas.length === 0 && <p className="dia-vazio">{passado ? "—" : disponivel ? "Livre" : "Sem horário"}</p>}
-                  {selecao && alvo && (
-                    <Botao variante="solido" tamanho="sm" className="dia-soltar" onClick={() => mover(selecao.id, data)}>Levar para cá</Botao>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+      <div className="grade-semana-dias">
+        {colunas.map(({ data, metas: lista, dia }) => {
+          const passado = data < hoje;
+          const alem = data > fimHorizonte; // fora do horizonte do motor: ainda sem plano
+          const alvo = !somenteLeitura && origem && !passado && !alem && origem.de !== data;
+          const disponivel = dia?.disponivel ?? 0;
+          const planejado = lista.reduce((x, m) => x + minutosDa(m), 0);
+          const classes = ["gs-dia", data === hoje && "gs-dia--hoje", passado && "gs-dia--passado", alvo && (sobre === data || selecao) && "gs-dia--alvo", dia?.conflito && "gs-dia--conflito"].filter(Boolean).join(" ");
+          return (
+            <section key={data} className={classes} aria-label={`${diaLongo(data)}, ${fmtDataCurta(data)}`}
+              onDragOver={(e) => { if (alvo) { e.preventDefault(); setSobre(data); } }}
+              onDragLeave={() => setSobre(null)}
+              onDrop={() => arrastando && alvo && mover(arrastando.id, data)}>
+              <header className="gs-dia-topo">
+                <span>{diaLongo(data)}</span>
+                <b className="num">{fmtDataCurta(data)}</b>
+                {data === hoje && <i>Hoje</i>}
+              </header>
+              {dia?.conflito && (
+                <p className="gs-conflito"><TriangleAlert aria-hidden="true" />Revisões ({fmtMin(dia.conflito.minutosRevisoes)}) passam do dia</p>
+              )}
+              <div className="gs-dia-metas">
+                {lista.map((m) => {
+                  const cor = visual(m.materiaId).cor;
+                  const materia = ind?.nomeMateria(m.materiaId);
+                  const topico = m.partes?.[0]?.topicoId || m.topicoId;
+                  const nome = topico ? ind?.nomeTopico(topico) : materia; // o tópico é o que se estuda
+                  const feita = m.status === "concluida";
+                  const atrasada = !feita && m.dataPlanejada < hoje;
+                  const conteudo = (
+                    <>
+                      <strong className="gs-meta-titulo">{nome}</strong>
+                      <span className="gs-meta-pe">
+                        <span className="gs-materia">{materia}{ehRevisao(m) ? " · revisão" : ""}</span>
+                        <span className="gs-meta-dir">
+                          {feita ? <CheckCircle2 aria-label="feita" /> : atrasada ? <TriangleAlert aria-label="atrasada" /> : m.fixada ? <Pin aria-label="fixada" /> : null}
+                          <span className="gs-tempo num">{fmtMin(minutosDa(m))}</span>
+                        </span>
+                      </span>
+                    </>
+                  );
+                  const base = `gs-meta${feita ? " gs-meta--feita" : ""}${atrasada ? " gs-meta--atrasada" : ""}`;
+                  if (feita || atrasada || somenteLeitura) return <div key={m.id} className={base} style={{ "--cor": cor }}>{conteudo}</div>;
+                  const selecionada = selecao?.id === m.id;
+                  return (
+                    <button key={m.id} type="button" draggable disabled={ocupado}
+                      className={`${base}${selecionada ? " gs-meta--selecionada" : ""}${arrastando?.id === m.id ? " gs-meta--arrastando" : ""}`}
+                      style={{ "--cor": cor }} aria-pressed={selecionada}
+                      aria-label={`${nome}, ${materia}, ${fmtMin(m.duracaoPlanejada)}. ${selecionada ? "Selecionada: escolha o dia" : "Levar para outro dia"}`}
+                      onDragStart={() => { setSelecao(null); setArrastando({ id: m.id, de: data }); }}
+                      onDragEnd={() => { setArrastando(null); setSobre(null); }}
+                      onClick={() => setSelecao(selecionada ? null : { id: m.id, de: data, nome })}>
+                      {conteudo}
+                    </button>
+                  );
+                })}
+                {lista.length === 0 && <p className="gs-vazio">{passado ? "Nada registrado" : alem ? "Planejado mais perto" : disponivel ? "Livre" : "Sem horário"}</p>}
+                {selecao && alvo && (
+                  <Botao variante="solido" tamanho="sm" className="gs-soltar" onClick={() => mover(selecao.id, data)}>Levar para cá</Botao>
+                )}
+              </div>
+              {!passado && !alem && (
+                <footer className={`gs-dia-rodape num${planejado > disponivel ? " txt-erro" : ""}`}>{fmtMin(planejado)} de {fmtMin(disponivel)}</footer>
+              )}
+            </section>
+          );
+        })}
+      </div>
+
+      {materias.length > 0 && (
+        <ul className="grade-semana-materias" aria-label="Horas por matéria nesta semana">
+          {materias.map(([id, min]) => (
+            <li key={id} style={{ "--cor": visual(id).cor }}><span>{ind?.nomeMateria(id)}</span><b className="num">{fmtMin(min)}</b></li>
+          ))}
+          <li className="grade-semana-total"><span>Total</span><b className="num">{fmtMin(totalSemana)}</b></li>
+        </ul>
+      )}
 
       {selecao && (
         <div className="barra-mover" role="status">
@@ -267,6 +302,6 @@ export function Agenda({ v, somenteLeitura, texto }) {
           <Botao variante="vidro" tamanho="sm" onClick={() => setSelecao(null)}>Cancelar</Botao>
         </div>
       )}
-    </>
+    </section>
   );
 }

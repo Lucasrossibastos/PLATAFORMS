@@ -13,7 +13,9 @@ import { conteudoPlanejado, diasDoHorizonte, ehProgressao } from "../core/motorM
 import { minutosNoDia } from "../core/horario.js";
 import { resumoDaSemana } from "../core/metas.js";
 import { consistencia, diasComAtividade } from "../core/desempenho.js";
-import { inicioDaSemana, somarDias } from "../core/datas.js";
+import { diasEntre, inicioDaSemana, somarDias } from "../core/datas.js";
+import { focosDeAtencao, metaSemanal } from "../core/diagnostico.js";
+import { nivelDoXp, semanaDaOfensiva, xpDasMetas, xpPorDia } from "../core/gamificacao.js";
 
 const porOrdem = (a, b) => (a.ordemNoDia ?? 0) - (b.ordemNoDia ?? 0) || String(a.id).localeCompare(String(b.id));
 
@@ -83,6 +85,21 @@ export function useVisaoAluno(alunoId, { garantir = true } = {}) {
     const legado = (resumosSemana || []).find((r) => r.semana === inicioSemana && r.fonte === "semanas");
     const ativos = diasComAtividade({ sessoes, questoes, simulados });
     const todasDoDia = [...atrasadas, ...metasHoje];
+    const c30 = consistencia(ativos, { inicio: somarDias(hoje, -29), fim: hoje });
+    const xpDias = xpPorDia({ sessoes, questoes, simulados, metas });
+    const dataProva = aluno?.dataProva || plano?.dataAlvo || null;
+    // placar do Dashboard: nível, XP do dia, ofensiva e o foco, dos mesmos registros
+    const focos = focosDeAtencao(questoes, { inicio: somarDias(hoje, -29), fim: hoje }, ind, { limite: 1 });
+    const placar = {
+      nivel: nivelDoXp([...xpDias.values()].reduce((x, y) => x + y, 0)),
+      xpHoje: xpDias.get(hoje) || 0,
+      alvoHoje: xpDasMetas(todasDoDia),
+      ofensiva: { dias: c30.sequenciaAtual, semana: semanaDaOfensiva(ativos, hoje) },
+      questoesSemana: metaSemanal(questoes, hoje, plano?.metaQuestoesSemana),
+      foco: focos.focos[0] || null,
+      focosAvaliados: focos.avaliados, // conteúdos com questões suficientes para avaliar
+      diasParaProva: dataProva && dataProva >= hoje ? diasEntre(hoje, dataProva) : null,
+    };
     return {
       itens,
       pctVista,
@@ -102,9 +119,10 @@ export function useVisaoAluno(alunoId, { garantir = true } = {}) {
       atrasos: plano ? calcularAtrasos(itens, prog, plano.cronograma, hoje) : null,
       status: (it) => statusItem(it, prog, plano?.cronograma, hoje),
       estado: (it) => estadoItem(it, prog),
-      consistencia30: consistencia(ativos, { inicio: somarDias(hoje, -29), fim: hoje }),
+      consistencia30: c30,
+      placar,
     };
-  }, [carregando, hoje, plano, progresso, metas, sessoes, questoes, simulados, resumosSemana, ind]);
+  }, [carregando, hoje, aluno, plano, progresso, metas, sessoes, questoes, simulados, resumosSemana, ind]);
 
   return {
     carregando, aluno, plano, progresso: progresso || {}, metas: metas || [], agenda, revisoes, revisoesRecorrentes: revisoesRecorrentes || [],

@@ -98,7 +98,7 @@ function VisaoGeral({ v }) {
       </section>
       {v.plano && (
         <details className="recolhivel">
-          <summary>Metas das próximas duas semanas <small>como o aluno vê (só leitura)</small></summary>
+          <summary>Metas por semana <small>como o aluno vê (só leitura)</small></summary>
           <Agenda v={v} somenteLeitura />
         </details>
       )}
