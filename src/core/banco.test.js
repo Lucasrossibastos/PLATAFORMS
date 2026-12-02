@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { estruturaInicial, indiceEstrutura } from "./estrutura.js";
 import {
-  contarFiltros, contarPessoais, desempenhoBanco, FILTROS_VAZIOS, filtrarQuestoes, fmtSegundos, mudarCascata, normalizar, opcoesEmCascata, ordenarQuestoes,
+  contarFiltros, contarPessoais, desempenhoBanco, FILTROS_VAZIOS, filtrarQuestoes, mudarCascata, normalizar, opcoesEmCascata, ordenarQuestoes,
   paginaDoIndice, paginar, podarCascata, resumoGabarito, situacaoQuestao, textoDoHtml,
 } from "./banco.js";
 import { QUESTOES_TESTE } from "../data/bancoTeste.js";
@@ -96,7 +96,7 @@ describe("gabarito das questões", () => {
 });
 
 describe("desempenho do banco", () => {
-  it("soma acerto, tempo e os cortes por matéria, dificuldade e confiança", () => {
+  it("soma o acerto e os cortes por matéria, dificuldade e confiança", () => {
     const T = [
       { questaoId: "a", materiaId: "fisica", dificuldade: "facil", confianca: "certeza", acertou: true, tempoSeg: 60 },
       { questaoId: "b", materiaId: "fisica", dificuldade: "media", confianca: "chute", acertou: false, tempoSeg: 120 },
@@ -104,7 +104,7 @@ describe("desempenho do banco", () => {
       { questaoId: "c", materiaId: "biologia", dificuldade: "dificil", confianca: "duvida", acertou: true, tempoSeg: 90 },
     ];
     const d = desempenhoBanco(T);
-    expect(d.geral).toMatchObject({ total: 4, acertos: 3, erros: 1, pct: 75, tempoMedioSeg: 75 });
+    expect(d.geral).toEqual({ total: 4, acertos: 3, erros: 1, pct: 75 });
     expect(d.questoesDistintas).toBe(3);
     expect(d.porMateria[0]).toMatchObject({ id: "fisica", total: 3, acertos: 2 });
     expect(d.porConfianca.find((c) => c.id === "chute")).toMatchObject({ total: 1, acertos: 0 });
@@ -113,10 +113,8 @@ describe("desempenho do banco", () => {
 });
 
 describe("textos", () => {
-  it("normaliza, extrai texto do HTML e formata segundos", () => {
+  it("normaliza e extrai texto do HTML", () => {
     expect(normalizar("Ação É")).toBe("acao e");
     expect(textoDoHtml("<p>a <b>b</b></p><table><tr><td>1</td></tr></table>")).toBe("a b 1");
-    expect(fmtSegundos(42)).toBe("42s");
-    expect(fmtSegundos(125)).toBe("2min 05s");
   });
 });

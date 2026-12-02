@@ -7,7 +7,8 @@
    bancoQuestoes/{id}   { status: "publicada" | "rascunho", teste, vestibularId, ano, materiaId, topicoId,
                           subtopicoId, dificuldade, enunciado (HTML), alternativas: [{ letra, html }], texto }
    bancoGabaritos/{id}  { correta: "A".."E", comentario (HTML) }
-   bancoTentativas/{id} { alunoId, questaoId, alternativa, acertou, confianca, tempoSeg, em, + a taxonomia da questão }
+   bancoTentativas/{id} { alunoId, questaoId, alternativa, acertou, confianca, em, + a taxonomia da questão }
+                          (as tentativas antigas ainda têm tempoSeg: o tempo por questão saiu e não é mais lido)
    bancoAlunos/{uid}    { salvas: { questaoId: em }, respostas: { questaoId: { acertou, alternativa, em } } } */
 
 export const LETRAS = ["A", "B", "C", "D", "E"];
@@ -134,14 +135,13 @@ export const contarPessoais = (questoes, estado) =>
 
 export const contarFiltros = (f) => ["materias", "topicos", "subtopicos", "dificuldades", "vestibulares", "anos", "pessoais"].reduce((x, k) => x + (f[k]?.length || 0), 0) + (String(f.texto || "").trim() ? 1 : 0);
 
-/* Desempenho no banco: total, acerto, tempo e cortes por matéria,
+/* Desempenho no banco: total, acerto e cortes por matéria,
    dificuldade e confiança (o que acerta com certeza e o que acerta no chute). */
 export function desempenhoBanco(tentativas) {
   const soma = (lista) => {
     const total = lista.length;
     const acertos = lista.filter((t) => t.acertou).length;
-    const tempo = lista.reduce((x, t) => x + (Number(t.tempoSeg) || 0), 0);
-    return { total, acertos, erros: total - acertos, pct: total ? Math.round((acertos / total) * 1000) / 10 : null, tempoMedioSeg: total ? Math.round(tempo / total) : null };
+    return { total, acertos, erros: total - acertos, pct: total ? Math.round((acertos / total) * 1000) / 10 : null };
   };
   const por = (campo, ids) => ids.map((id) => ({ id, ...soma(tentativas.filter((t) => t[campo] === id)) })).filter((x) => x.total);
   const materias = [...new Set(tentativas.map((t) => t.materiaId))];
@@ -152,10 +152,4 @@ export function desempenhoBanco(tentativas) {
     porConfianca: por("confianca", CONFIANCAS.map((c) => c.id)),
     questoesDistintas: new Set(tentativas.map((t) => t.questaoId)).size,
   };
-}
-
-export function fmtSegundos(seg) {
-  const s = Math.max(0, Math.round(Number(seg) || 0));
-  const m = Math.floor(s / 60);
-  return m ? `${m}min ${String(s % 60).padStart(2, "0")}s` : `${s}s`;
 }

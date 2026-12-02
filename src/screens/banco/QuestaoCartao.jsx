@@ -1,13 +1,12 @@
-/* Uma questão do banco. O cronômetro começa quando o cartão aparece na
-   tela; o aluno marca a alternativa, diz o quanto tem certeza e confirma.
-   Aí aparecem o certo e o errado, o tempo e a resolução comentada. Cada
-   confirmação grava uma tentativa (services/banco.js). */
+/* Uma questão do banco. O aluno marca a alternativa, diz o quanto tem
+   certeza e confirma. Aí aparecem o certo e o errado e a resolução
+   comentada. Cada confirmação grava uma tentativa (services/banco.js). */
 
-import { useEffect, useRef, useState } from "react";
-import { Bookmark, BookmarkCheck, CheckCircle2, Clock4, FlaskConical, RotateCcw, XCircle } from "lucide-react";
+import { useState } from "react";
+import { Bookmark, BookmarkCheck, CheckCircle2, FlaskConical, RotateCcw, XCircle } from "lucide-react";
 import { useApp } from "../../state/AppContext.jsx";
 import { useAcao } from "../../state/hooks.js";
-import { CONFIANCAS, fmtSegundos, nomeDificuldade } from "../../core/banco.js";
+import { CONFIANCAS, nomeDificuldade } from "../../core/banco.js";
 import { useVisualMateria } from "../../ui/Areas.jsx";
 import { HtmlSeguro } from "../../ui/HtmlSeguro.jsx";
 import { Botao, MensagemErro } from "../../ui/ui.jsx";
@@ -15,35 +14,13 @@ import { TEXTOS_BANCO } from "../../config/banco.js";
 
 const T = TEXTOS_BANCO.questao;
 
-// conta o tempo a partir da primeira vez que o cartão fica visível
-function useCronometro(parado) {
-  const ref = useRef(null);
-  const [inicio, setInicio] = useState(null);
-  const [agora, setAgora] = useState(() => Date.now());
-  useEffect(() => {
-    if (inicio) return undefined;
-    if (!ref.current || typeof IntersectionObserver === "undefined") { setInicio(Date.now()); return undefined; }
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setInicio(Date.now()); obs.disconnect(); } }, { threshold: 0.35 });
-    obs.observe(ref.current);
-    return () => obs.disconnect();
-  }, [inicio]);
-  useEffect(() => {
-    if (!inicio || parado) return undefined;
-    const id = setInterval(() => setAgora(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [inicio, parado]);
-  const segundos = inicio ? Math.max(0, Math.round((agora - inicio) / 1000)) : 0;
-  return { ref, segundos, reiniciar: () => { setInicio(Date.now()); setAgora(Date.now()); } };
-}
-
 export function QuestaoCartao({ questao: q, estado, alunoId, numero }) {
   const { s, ind } = useApp();
   const visual = useVisualMateria();
   const [escolha, setEscolha] = useState(null);
   const [confianca, setConfianca] = useState(null);
-  const [resultado, setResultado] = useState(null); // { acertou, correta, comentario, tempoSeg, confianca }
+  const [resultado, setResultado] = useState(null); // { acertou, correta, comentario, confianca }
   const { executar, ocupado, erro } = useAcao();
-  const crono = useCronometro(!!resultado);
   const salva = !!estado?.salvas?.[q.id];
   const anterior = estado?.respostas?.[q.id];
   const { cor } = visual(q.materiaId);
@@ -51,11 +28,10 @@ export function QuestaoCartao({ questao: q, estado, alunoId, numero }) {
   const assunto = q.subtopicoId ? ind?.nomeSubtopico(q.subtopicoId) : "";
 
   const confirmar = () => executar(async () => {
-    const tempoSeg = crono.segundos;
-    const r = await s.banco.responder(alunoId, q, { alternativa: escolha, confianca, tempoSeg });
-    setResultado({ ...r, tempoSeg, confianca });
+    const r = await s.banco.responder(alunoId, q, { alternativa: escolha, confianca });
+    setResultado({ ...r, confianca });
   });
-  const deNovo = () => { setResultado(null); setEscolha(null); setConfianca(null); crono.reiniciar(); };
+  const deNovo = () => { setResultado(null); setEscolha(null); setConfianca(null); };
   const estadoDa = (letra) => {
     if (!resultado) return escolha === letra ? "escolhida" : "";
     if (letra === resultado.correta) return "certa";
@@ -63,7 +39,7 @@ export function QuestaoCartao({ questao: q, estado, alunoId, numero }) {
   };
 
   return (
-    <article className="questao" id={`questao-${q.id}`} tabIndex={-1} style={{ "--cor": cor }} ref={crono.ref} aria-labelledby={`q-${q.id}`}>
+    <article className="questao" id={`questao-${q.id}`} tabIndex={-1} style={{ "--cor": cor }} aria-labelledby={`q-${q.id}`}>
       <header className="questao-topo">
         <h3 id={`q-${q.id}`}>{numero != null && <span className="questao-num num">{numero}</span>}{cabecalho.join(" | ")}</h3>
         <button type="button" className="questao-salvar" aria-pressed={salva} aria-label={salva ? T.salva : T.salvar} title={salva ? T.salva : T.salvar}
@@ -78,7 +54,6 @@ export function QuestaoCartao({ questao: q, estado, alunoId, numero }) {
           {assunto && <span className="selo">{assunto}</span>}
           {q.teste && <span className="selo selo-teste"><FlaskConical aria-hidden="true" />{T.teste}</span>}
           {anterior && !resultado && <span className={`selo ${anterior.acertou ? "selo-ok" : "selo-erro"}`}>{T.jaRespondeu(anterior.acertou)}</span>}
-          <span className="questao-tempo num" title="Tempo nesta questão"><Clock4 aria-hidden="true" />{fmtSegundos(resultado ? resultado.tempoSeg : crono.segundos)}</span>
         </div>
 
         <HtmlSeguro html={q.enunciado} className="questao-enunciado" />
@@ -114,7 +89,7 @@ export function QuestaoCartao({ questao: q, estado, alunoId, numero }) {
               {resultado.acertou ? <CheckCircle2 aria-hidden="true" /> : <XCircle aria-hidden="true" />}
               <div>
                 <strong>{resultado.acertou ? T.acertou : T.errou}</strong>
-                <span>{!resultado.acertou && `${T.resposta(resultado.correta)} · `}em {fmtSegundos(resultado.tempoSeg)} · {CONFIANCAS.find((c) => c.id === resultado.confianca)?.nome.toLowerCase()}</span>
+                <span>{!resultado.acertou && `${T.resposta(resultado.correta)} · `}{CONFIANCAS.find((c) => c.id === resultado.confianca)?.nome}</span>
               </div>
               <Botao variante="vidro" tamanho="sm" icone={RotateCcw} onClick={deNovo}>{T.deNovo}</Botao>
             </div>

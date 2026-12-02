@@ -4,10 +4,10 @@
    desempenho e as metas do Aprova+. */
 
 import { Link } from "react-router-dom";
-import { CheckCircle2, Clock4, FileQuestion, Target, TrendingUp, XCircle } from "lucide-react";
+import { CheckCircle2, FileQuestion, RotateCcw, Target, TrendingUp, XCircle } from "lucide-react";
 import { useApp } from "../../state/AppContext.jsx";
-import { useEu, useTentativasBanco } from "../../state/hooks.js";
-import { CONFIANCAS, DIFICULDADES, desempenhoBanco, fmtSegundos } from "../../core/banco.js";
+import { useEstadoBanco, useEu, useTentativasBanco } from "../../state/hooks.js";
+import { CONFIANCAS, DIFICULDADES, desempenhoBanco } from "../../core/banco.js";
 import { fmtDataCurta } from "../../core/datas.js";
 import { useVisualMateria } from "../../ui/Areas.jsx";
 import { Carregando, Vazio } from "../../ui/ui.jsx";
@@ -35,8 +35,9 @@ export default function BancoDesempenho() {
   const { ind } = useApp();
   const eu = useEu();
   const tentativas = useTentativasBanco(eu.id);
+  const estado = useEstadoBanco(eu.id);
   const visual = useVisualMateria();
-  if (!tentativas || !ind) return <Carregando />;
+  if (!tentativas || !estado || !ind) return <Carregando />;
   const d = desempenhoBanco(tentativas);
   const cabecalho = <CabecalhoBanco icone={TrendingUp} cor="#4F5BEA" titulo={T.titulo} texto={T.texto} />;
   if (!tentativas.length) {
@@ -50,10 +51,12 @@ export default function BancoDesempenho() {
   }
   const certeza = d.porConfianca.find((c) => c.id === "certeza");
   const chute = d.porConfianca.find((c) => c.id === "chute");
+  // as que errou da última vez (o mesmo número do filtro "Que errei")
+  const revisar = Object.values(estado.respostas).filter((r) => r.acertou === false).length;
   const numeros = [
     { k: "total", icone: FileQuestion, valor: d.geral.total, rotulo: `respostas em ${d.questoesDistintas} ${d.questoesDistintas === 1 ? "questão" : "questões"}`, cor: "#E2761B" },
     { k: "acerto", icone: Target, valor: fmtPct(d.geral.pct), rotulo: `de acerto (${d.geral.acertos} de ${d.geral.total})`, cor: "#1E8F63" },
-    { k: "tempo", icone: Clock4, valor: fmtSegundos(d.geral.tempoMedioSeg), rotulo: "por questão, em média", cor: "#0D8FA6" },
+    { k: "revisar", icone: RotateCcw, valor: revisar, rotulo: revisar === 1 ? "questão para revisar (errou da última vez)" : "questões para revisar (errou da última vez)", cor: "#D0453A" },
     { k: "certeza", icone: CheckCircle2, valor: fmtPct(certeza?.pct), rotulo: "de acerto quando tem certeza", cor: "#4F5BEA" },
   ];
   const corNeutra = () => "var(--acento)";
@@ -88,7 +91,7 @@ export default function BancoDesempenho() {
             <li key={t.id}>
               {t.acertou ? <CheckCircle2 className="ok" aria-label="acertou" /> : <XCircle className="erro" aria-label="errou" />}
               <span><b>{ind.nomeTopico(t.topicoId)}</b> <small>{ind.nomeMateria(t.materiaId)}{t.vestibularId ? ` · ${ind.nomeVestibular(t.vestibularId)}` : ""}{t.ano ? ` ${t.ano}` : ""}</small></span>
-              <small className="num">{fmtSegundos(t.tempoSeg)} · {fmtDataCurta(t.data)}</small>
+              <small className="num">{fmtDataCurta(t.data)}</small>
             </li>
           ))}
         </ul>

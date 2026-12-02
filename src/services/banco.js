@@ -7,8 +7,6 @@ import { carimbo, novoId, apagarCampo } from "../data/contrato.js";
 import { CONFIANCAS, LETRAS } from "../core/banco.js";
 import { ErroValidacao, recentesPrimeiro } from "./base.js";
 
-const TEMPO_MAX_SEG = 3 * 3600;
-
 export function servicoBanco(ctx) {
   const { repo } = ctx;
   return {
@@ -36,7 +34,7 @@ export function servicoBanco(ctx) {
 
     /* Responde: confere no gabarito, grava a tentativa e a última resposta
        da questão; devolve o resultado e o comentário. */
-    async responder(alunoId, questao, { alternativa, confianca, tempoSeg }) {
+    async responder(alunoId, questao, { alternativa, confianca }) {
       ctx.exigir("registrar:banco", { alunoId });
       const erros = {};
       if (!LETRAS.includes(alternativa)) erros.alternativa = "Escolha uma alternativa.";
@@ -52,7 +50,6 @@ export function servicoBanco(ctx) {
           tipo: "criar", colecao: "bancoTentativas", id: novoId(),
           dados: {
             alunoId, questaoId: questao.id, alternativa, acertou, confianca, data, em: carimbo(),
-            tempoSeg: Math.min(TEMPO_MAX_SEG, Math.max(0, Math.round(Number(tempoSeg) || 0))),
             materiaId, topicoId: topicoId || null, subtopicoId: subtopicoId || null, vestibularId: vestibularId || null, ano: ano || null, dificuldade: dificuldade || null,
           },
         },

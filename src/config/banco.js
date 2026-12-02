@@ -33,6 +33,7 @@ export const TEXTOS_BANCO = {
     erradas: (n) => (n === 1 ? "errada" : "erradas"),
     branco: "em branco",
     recolher: "Recolher", mostrar: "Mostrar",
+    voltar: "Voltar ao gabarito",
     rotulo: ({ numero, situacao, letra }) => (situacao === "branco" ? `Questão ${numero}: em branco`
       : `Questão ${numero}: ${situacao === "certa" ? "acertou" : "errou"}, marcou ${letra}`),
   },

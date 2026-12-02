@@ -425,7 +425,7 @@ describe("metas: horário versionado, registro de metas e revisões recorrentes"
 });
 
 describe("banco de questões e planos", () => {
-  const tentativa = (alunoId, extra = {}) => ({ alunoId, questaoId: "q-pub", alternativa: "B", acertou: true, confianca: "certeza", tempoSeg: 40, data: hojeIso, em: serverTimestamp(), ...extra });
+  const tentativa = (alunoId, extra = {}) => ({ alunoId, questaoId: "q-pub", alternativa: "B", acertou: true, confianca: "certeza", data: hojeIso, em: serverTimestamp(), ...extra });
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const d = ctx.firestore();
