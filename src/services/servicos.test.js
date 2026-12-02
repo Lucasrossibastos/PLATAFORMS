@@ -679,6 +679,23 @@ describe("áreas de materiais e provas para simulado", () => {
     const sim = await t.s.simulados.registrar(ana, { vestibularId: "enem", nome: prova.titulo, ano: 2018, data: "2026-09-27", total: 90, acertos: 54, erros: 36, provaId: id });
     expect((await t.repo.obter("simulados", sim)).provaId).toBe(id);
   });
+
+  it("banca e etapa: a banca define o exame; etapa de outra banca ou banca inexistente é recusada", async () => {
+    await t.entrar("moderador@curso.com");
+    const id = await t.s.provas.salvar({ titulo: "FUVEST 2024 · 2ª fase", bancaId: "fuvest", etapaId: "fase2", vestibularId: "unicamp", ano: 2024 }, { arquivo: pdf("fuvest-2024-f2.pdf") });
+    expect(await t.repo.obter("provas", id)).toMatchObject({ bancaId: "fuvest", etapaId: "fase2", vestibularId: "fuvest" }); // o exame vem da banca
+    await expect(t.s.provas.salvar({ titulo: "X", bancaId: "fuvest", etapaId: "ppl" }, { arquivo: pdf() })).rejects.toThrow(ErroValidacao);
+    await expect(t.s.provas.salvar({ titulo: "X", bancaId: "nao-existe" }, { arquivo: pdf() })).rejects.toThrow(ErroValidacao);
+    await expect(t.s.provas.salvar({ titulo: "X", etapaId: "fase1" }, { arquivo: pdf() })).rejects.toThrow(ErroValidacao);
+    // banca sem etapas e prova sem banca (exame livre) continuam valendo
+    const bahiana = await t.s.provas.salvar({ titulo: "Bahiana 2024", bancaId: "bahiana" }, { arquivo: pdf("b.pdf") });
+    expect(await t.repo.obter("provas", bahiana)).toMatchObject({ bancaId: "bahiana", etapaId: null, vestibularId: "bahiana" });
+    const livre = await t.s.provas.salvar({ titulo: "UNESP 2023", vestibularId: "unesp" }, { arquivo: pdf("u.pdf") });
+    expect(await t.repo.obter("provas", livre)).toMatchObject({ bancaId: null, etapaId: null, vestibularId: "unesp" });
+    // trocar a banca de uma prova que já existe
+    await t.s.provas.salvar({ id: livre, titulo: "UNESP 2023", bancaId: "enem", etapaId: "ppl" });
+    expect(await t.repo.obter("provas", livre)).toMatchObject({ bancaId: "enem", etapaId: "ppl", vestibularId: "enem" });
+  });
 });
 
 

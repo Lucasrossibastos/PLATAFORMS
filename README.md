@@ -45,16 +45,23 @@ assim no cartão) e servem só para validar as telas.
   Questões, Simulados e Materiais. Materiais abre em blocos coloridos por
   área (Listas de Física…); dentro, cada lista mostra matéria, tópico e
   número de questões, e "Registrar acertos" já vem preenchido. Simulados
-  mostra a galeria de provas (capa do caderno em cima, nome embaixo): abrir
-  o PDF, resolver e registrar o resultado ligado à prova.
+  abre em **quadrados com a logo de cada banca** (FUVEST, Unicamp, Bahiana,
+  FGV, Insper, ENEM); dentro, as etapas viram outros quadrados (1ª e 2ª fase;
+  ENEM regular, PPL, 2ª e 3ª aplicação) e, por fim, as provas (capa do
+  caderno em cima, nome embaixo): abrir o PDF, resolver e registrar o
+  resultado ligado à prova. O catálogo (bancas, etapas, cores e logos em
+  `public/logos`) está em `src/config/bancasProvas.js`; a posição fica na URL
+  (`?banca=&etapa=`). Prova antiga, sem banca, aparece no quadrado do exame
+  dela ou em "Outras provas"; sem etapa, em "Outras provas da banca".
 - **Moderador**: quase tudo fica dentro de cada aluno (edital com peso de
   cada matéria, o que foi mudado só para ele × herdado da jornada, matérias
   visíveis, revisões recorrentes por tópico, conflitos, redações, registros,
   histórico).
   No geral: Jornadas (o conteúdo programático de cada vestibular/curso),
   Materiais (cria as áreas, com um clique cria uma por matéria, e anexa as
-  listas dentro delas), Simulados (anexa o PDF de cada prova; a capa sai
-  sozinha do alto da primeira página, com pdf.js, ou de uma imagem enviada)
+  listas dentro delas), Simulados (anexa o PDF de cada prova e escolhe a banca e a etapa, que o
+  nome do arquivo já sugere; a capa sai sozinha do alto da primeira página,
+  com pdf.js, ou de uma imagem enviada)
   e Aulas em vídeo, tudo filtrável por programa.
 - **Entrada**: login num cartão branco sobre ondas lisas e paradas em SVG
   (azul, anil e um toque de água; `assets/fundo-ondas.svg` e `fundo-fios.svg`); quem
@@ -234,7 +241,7 @@ firestore.rules, storage.rules   controle de acesso real
 | `questoes`, `simulados` | registros do aluno (simulado com PDF opcional no Storage e `provaId` quando veio da galeria) |
 | `areasMateriais` | as áreas de Materiais (nome, linha de cima, cor, ícone, matéria sugerida, ordem) |
 | `materiais` | metadados do PDF (título, área, matéria/tópico/subtópico, tipo, número de questões, programas, data, tags, referência do arquivo) |
-| `provas` | provas para simulado (nome, exame, ano, programas, publicada, referência do PDF e da capa no Storage) |
+| `provas` | provas para simulado (nome, banca e etapa da galeria, exame, ano, programas, publicada, referência do PDF e da capa no Storage) |
 | `playlists`, `progressoVideos` | aulas em vídeo (com os programas que veem) e aulas assistidas |
 | `devolutivas` | correções de redação (foto marcada, textos anexados, notas, observações) |
 | `notificacoes` | um documento por aluno e aviso (`lidaEm` por aluno) |

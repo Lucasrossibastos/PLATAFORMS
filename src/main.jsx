@@ -9,6 +9,7 @@ import "./styles/conteudo.css";
 import "./styles/plataforma.css";
 import "./styles/painel.css";
 import "./styles/banco.css";
+import "./styles/galeria.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

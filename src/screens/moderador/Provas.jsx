@@ -11,6 +11,7 @@ import { capaDoPdf } from "../../state/capaPdf.js";
 import { comprimirImagem } from "../../state/arquivos.js";
 import { SeletorProgramas, nomesDosProgramas } from "../../ui/Conteudo.jsx";
 import { CapaProva, CartaoProva } from "../../ui/Provas.jsx";
+import { BANCAS, bancaDaProva, bancaDoArquivo, bancaPorId, etapaDoArquivo, poliTitulo } from "../../core/bancasProvas.js";
 import { Botao, Campo, Carregando, Confirmar, Dialogo, MensagemErro, TituloPagina, Vazio } from "../../ui/ui.jsx";
 
 const ESTADOS = { validando: "Conferindo o arquivo…", enviando: "Enviando", salvando: "Salvando…", pronto: "Pronto." };
@@ -27,7 +28,7 @@ function exameDoArquivo(nome, vestibulares) {
 
 // "enem 2018 dia 2 prova verde" → "ENEM 2018 Dia 2 Prova Verde"
 function tituloSugerido(nome, exame) {
-  const t = tituloDoArquivo(nome).replace(/(^|\s)(\p{L})/gu, (_, e, l) => e + l.toUpperCase());
+  const t = poliTitulo(tituloDoArquivo(nome).replace(/(^|\s)(\p{L})/gu, (_, e, l) => e + l.toUpperCase()));
   if (!exame) return t;
   const palavras = simples(exame.nome).split(" ").map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s/]+");
   return t.replace(new RegExp(`(^|\\s)${palavras}(?=\\s|$)`, "i"), (_, e) => e + exame.nome);
@@ -37,6 +38,7 @@ function FormProva({ prova, programas, aoFechar }) {
   const { s, ind } = useApp();
   const [f, setF] = useState(() => ({
     titulo: prova?.titulo || "", vestibularId: prova?.vestibularId || "", ano: prova?.ano ?? "", descricao: prova?.descricao || "",
+    bancaId: (prova && bancaDaProva(prova)?.id) || "", etapaId: prova?.etapaId || "", // prova antiga: a banca do exame dela
     programaIds: prova?.programaIds || [], publicado: prova?.publicado !== false,
   }));
   const [arquivo, setArquivo] = useState(null);
@@ -63,9 +65,12 @@ function FormProva({ prova, programas, aoFechar }) {
     const a = e.target.files?.[0] || null;
     setArquivo(a);
     if (!a) return;
-    const exame = exameDoArquivo(a.name, ind.vestibulares);
+    // o palpite pelo nome do arquivo: a banca e a etapa; sem banca, o exame
+    const banca = bancaDoArquivo(a.name);
+    const exame = banca ? { nome: banca.nome } : exameDoArquivo(a.name, ind.vestibulares);
     if (!f.titulo) setF((x) => ({ ...x, titulo: tituloSugerido(a.name, exame) }));
-    if (exame && !f.vestibularId) setF((x) => ({ ...x, vestibularId: exame.id }));
+    if (banca && !f.bancaId) setF((x) => ({ ...x, bancaId: banca.id, etapaId: etapaDoArquivo(a.name, banca)?.id || "" }));
+    else if (exame?.id && !f.vestibularId && !f.bancaId) setF((x) => ({ ...x, vestibularId: exame.id }));
     const ano = a.name.match(/(19|20)\d{2}/)?.[0];
     if (ano && !f.ano) setF((x) => ({ ...x, ano: Number(ano) }));
     if (!capa || capa.origem === "pdf") gerarCapa(a);
@@ -105,14 +110,27 @@ function FormProva({ prova, programas, aoFechar }) {
           <Campo rotulo="Nome da prova" erro={erros.titulo}>
             <input className="entrada" value={f.titulo} placeholder="ENEM 2018 · Dia 2 · Prova verde" onChange={(e) => setF({ ...f, titulo: e.target.value })} />
           </Campo>
-          <div className="form-linha">
-            <Campo rotulo="Exame" erro={erros.vestibularId}>
-              <select className="entrada" value={f.vestibularId} onChange={(e) => setF({ ...f, vestibularId: e.target.value })}>
-                <option value="">—</option>{ind.vestibulares.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
+          <div className="form-linha form-linha--3">
+            <Campo rotulo="Banca" erro={erros.bancaId}>
+              <select className="entrada" value={f.bancaId} onChange={(e) => setF({ ...f, bancaId: e.target.value, etapaId: "" })}>
+                <option value="">Outra (escolher o exame)</option>{BANCAS.map((b) => <option key={b.id} value={b.id}>{b.nome}</option>)}
+              </select>
+            </Campo>
+            <Campo rotulo="Etapa" erro={erros.etapaId}>
+              <select className="entrada" value={f.etapaId} disabled={!bancaPorId(f.bancaId)?.etapas.length} onChange={(e) => setF({ ...f, etapaId: e.target.value })}>
+                <option value="">{bancaPorId(f.bancaId)?.etapas.length ? "Sem etapa" : "Sem etapas"}</option>
+                {(bancaPorId(f.bancaId)?.etapas || []).map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
               </select>
             </Campo>
             <Campo rotulo="Ano" erro={erros.ano}><input className="entrada num" type="number" min="1990" max="2100" value={f.ano} placeholder="2018" onChange={(e) => setF({ ...f, ano: e.target.value })} /></Campo>
           </div>
+          {!f.bancaId && (
+            <Campo rotulo="Exame (para o desempenho)" erro={erros.vestibularId} ajuda="A prova aparece em “Outras provas” até você escolher uma banca.">
+              <select className="entrada" value={f.vestibularId} onChange={(e) => setF({ ...f, vestibularId: e.target.value })}>
+                <option value="">—</option>{ind.vestibulares.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
+              </select>
+            </Campo>
+          )}
           <Campo rotulo="Observação (opcional)"><input className="entrada" value={f.descricao} placeholder="Ex.: 90 questões, 5h" onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>
           <SeletorProgramas programas={programas} valor={f.programaIds} aoMudar={(programaIds) => setF({ ...f, programaIds })} />
           <label className="checagem"><input type="checkbox" checked={f.publicado} onChange={(e) => setF({ ...f, publicado: e.target.checked })} />Publicada (os alunos veem)</label>
@@ -162,7 +180,7 @@ export default function ProvasModerador() {
   return (
     <>
       <TituloPagina eyebrow="Conteúdo" frase="Provas para *simulado*"
-        texto="Anexe o PDF de cada prova. O aluno escolhe a prova em Simulados, abre o PDF e depois registra o resultado."
+        texto="Anexe o PDF de cada prova e escolha a banca e a etapa: é assim que ela aparece nos quadrados de Simulados. O aluno abre o PDF e depois registra o resultado."
         direita={<Botao variante="solido" icone={Plus} onClick={() => setForm("nova")}>Nova prova</Botao>} />
       <MensagemErro erro={erro} />
       {provas.length === 0

@@ -99,7 +99,7 @@ export const TEXTOS = {
   ...cabecalho("desempenho", { eyebrow: "Seus números", titulo: "Seu *desempenho*", texto: "O que está indo bem, onde está o gargalo e o que corrigir agora. Tudo calculado dos seus registros; a comparação é só com você mesmo." }),
   "painel.desempenho.recadoFocos": { grupo: "painel", tela: "desempenho", tipo: "paragrafo", rotulo: "Recado nos focos de atenção", padrao: "Corrija seus erros e registre-os em seu caderno." },
   ...cabecalho("questoes", { eyebrow: "Registro de questões", titulo: "Suas *questões*", texto: "Cada registro é um bloco de questões: quantas fez, quantas acertou e quantas errou. O desempenho sai daqui." }),
-  ...cabecalho("simulados", { eyebrow: "Provas completas", titulo: "Seus *simulados*", texto: "Escolha uma prova, resolva no tempo dela e registre o resultado. O histórico fica separado por vestibular: cada prova tem a sua escala." }),
+  ...cabecalho("simulados", { eyebrow: "Provas completas", titulo: "Seus *simulados*", texto: "Escolha a banca, depois a etapa e a prova. Resolva no tempo dela e registre o resultado: o histórico fica separado por vestibular, cada prova tem a sua escala." }),
   ...cabecalho("materiais", { eyebrow: "Listas e PDFs do professor", titulo: "Materiais de *estudo*", texto: "Escolha a área para ver as listas e os materiais de cada tópico." }),
   ...cabecalho("cursos", { eyebrow: "Aulas do seu professor", titulo: "Meus *cursos*" }),
   ...cabecalho("redacao", { eyebrow: "Devolutivas do professor", titulo: "Suas *redações*" }),

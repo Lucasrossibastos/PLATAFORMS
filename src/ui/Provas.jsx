@@ -4,6 +4,7 @@
 import { FileText } from "lucide-react";
 import { useApp } from "../state/AppContext.jsx";
 import { useArquivoUrl } from "../state/hooks.js";
+import { bancaPorId, etapaDaProva } from "../core/bancasProvas.js";
 
 export function CapaProva({ prova, src }) {
   const { ind } = useApp();
@@ -24,6 +25,8 @@ export function CapaProva({ prova, src }) {
 export function CartaoProva({ prova, urlPdf, resultado, selo, acoes }) {
   const { ind } = useApp();
   const capa = <CapaProva prova={prova} />;
+  const etapa = etapaDaProva(prova);
+  const exame = bancaPorId(prova.bancaId)?.nome || ind?.nomeVestibular(prova.vestibularId) || "—";
   return (
     <article className="cartao-prova">
       {urlPdf ? <a href={urlPdf} target="_blank" rel="noreferrer" aria-label={`Abrir a prova ${prova.titulo}`}>{capa}</a> : capa}
@@ -31,7 +34,8 @@ export function CartaoProva({ prova, urlPdf, resultado, selo, acoes }) {
         <strong className="cartao-prova-titulo">{prova.titulo}</strong>
         <div className="cartao-prova-rodape">
           <span>
-            Exame: <b>{ind?.nomeVestibular(prova.vestibularId) || "—"}</b>
+            Exame: <b>{exame}</b>
+            {etapa ? <><br />Etapa: <b>{etapa.nome}</b></> : null}
             {prova.ano ? <><br />Ano: <b>{prova.ano}</b></> : null}
           </span>
           {resultado ? <span className="nota-cartao"><small>Seu resultado</small><b>{resultado}</b></span> : selo}

@@ -1,0 +1,81 @@
+/* ---------- Galeria de provas em quadrados (Simulados) ----------
+   Banca → etapa → provas. Cada quadrado leva a cor da banca (--cor); a logo
+   fica numa placa branca (as logos são feitas para fundo branco, também no
+   tema escuro). */
+
+.galeria { scroll-margin-top: 84px; }
+.galeria [tabindex="-1"]:focus { outline: none; }
+.galeria-sub { margin: 28px 0 12px; }
+
+.grade-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 2vw, 20px); }
+.grade-tiles--etapas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* a placa da logo */
+.placa-logo { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 16px; background: #fff; color: #1f2937; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.07); }
+.placa-logo img { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; padding: 13%; object-fit: contain; }
+.placa-logo strong { padding: 8px; text-align: center; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+.placa-logo svg { width: 38%; height: 38%; color: var(--cor, #6b7280); stroke-width: 1.6; }
+
+/* o quadrado */
+.tile-prova {
+  --cor: #6b7280;
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; aspect-ratio: 1; padding: 12px;
+  border-radius: 24px; border: 1.5px solid color-mix(in srgb, var(--cor) 38%, transparent);
+  background: color-mix(in srgb, var(--cor) 11%, var(--surface-solid));
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--cor) 22%, transparent);
+  color: var(--text); text-align: left; cursor: pointer;
+  transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.tile-prova:hover { transform: translateY(-4px); border-color: var(--cor); box-shadow: 0 18px 32px -20px color-mix(in srgb, var(--cor) 80%, #000), 0 3px 0 color-mix(in srgb, var(--cor) 30%, transparent); }
+.tile-prova:active { transform: translateY(-1px) scale(0.99); }
+.tile-prova:focus-visible { outline-offset: 3px; }
+.tile-prova-placa { flex: 1; min-height: 0; }
+.tile-prova-rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 4px 8px; }
+.tile-prova-rodape strong { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+.tile-prova-rodape small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+.tile-prova-seta { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--cor); color: #fff; transition: transform 0.2s ease; }
+.tile-prova-seta svg { width: 18px; height: 18px; }
+.tile-prova:hover .tile-prova-seta { transform: translateX(3px); }
+.tile-prova--vazio { filter: saturate(0.5); }
+.tile-prova--vazio .tile-prova-seta { background: var(--faint); }
+
+/* quadrado da etapa: o destaque grande no lugar da logo */
+.tile-etapa-placa { display: grid; place-content: center; justify-items: center; gap: 4px; border-radius: 16px; color: #fff; background: linear-gradient(150deg, color-mix(in srgb, var(--cor) 72%, #fff), var(--cor) 55%, color-mix(in srgb, var(--cor) 74%, #0b0b20)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); text-align: center; }
+.tile-etapa-placa strong { font-size: clamp(44px, 6vw, 76px); font-weight: 800; letter-spacing: -0.03em; line-height: 1; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.14); }
+.tile-etapa-placa strong[data-longa] { font-size: clamp(26px, 3.4vw, 42px); }
+.tile-etapa-placa small { padding: 0 12px; font-size: 14px; font-weight: 600; opacity: 0.92; }
+
+/* Voltar › FUVEST › 1ª fase */
+.migalhas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 14px; }
+.migalhas-voltar { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 10px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface-solid); font-size: 14px; font-weight: 700; }
+.migalhas-voltar:hover { border-color: var(--text); }
+.migalhas-voltar svg { width: 17px; height: 17px; }
+.migalhas ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; list-style: none; font-size: 14px; color: var(--muted); }
+.migalhas li + li::before { content: "›"; margin-right: 6px; color: var(--faint); }
+.migalhas li button { font-weight: 600; color: var(--acento); }
+.migalhas li button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.migalhas [aria-current] { font-weight: 700; color: var(--text); }
+
+/* o cabeçalho de dentro da banca */
+.galeria-cabeca { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.galeria-cabeca-placa { flex: none; width: 76px; height: 76px; border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.07), 0 0 0 1.5px color-mix(in srgb, var(--cor) 45%, transparent); }
+.galeria-cabeca h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.galeria-cabeca h2 span { font-weight: 700; color: var(--muted); }
+.galeria-cabeca p { margin-top: 3px; font-size: 14.5px; color: var(--muted); }
+
+@media (max-width: 1000px) {
+  .grade-tiles--etapas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .grade-tiles, .grade-tiles--etapas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .tile-prova { gap: 8px; padding: 9px; border-radius: 20px; }
+  .tile-prova-rodape { padding: 0 2px 2px 4px; }
+  .tile-prova-rodape strong { font-size: 15px; }
+  .tile-prova-rodape small { font-size: 12px; }
+  .tile-prova-seta { width: 28px; height: 28px; }
+  .tile-prova-seta svg { width: 15px; height: 15px; }
+  .tile-etapa-placa strong { font-size: 44px; }
+  .tile-etapa-placa strong[data-longa] { font-size: 26px; }
+  .tile-etapa-placa small { font-size: 12px; }
+  .galeria-cabeca-placa { width: 60px; height: 60px; border-radius: 16px; }
+}

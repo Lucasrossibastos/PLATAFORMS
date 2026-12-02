@@ -6,6 +6,7 @@
 
 import { carimbo, ErroDados, novoId } from "../data/contrato.js";
 import { validarPdf } from "../core/validacao.js";
+import { validarBancaEtapa } from "../core/bancasProvas.js";
 import { ErroValidacao, opsDeLog } from "./base.js";
 
 const CAPA_MAX_MB = 5;
@@ -19,16 +20,24 @@ export function servicoProvas(ctx) {
   async function normalizar(d) {
     const ind = await ctx.indice();
     const erros = {};
+    const { erros: errosBanca, banca, etapa } = validarBancaEtapa({ bancaId: d.bancaId, etapaId: d.etapaId });
+    Object.assign(erros, errosBanca);
     const r = {
       titulo: String(d.titulo || "").trim().slice(0, 120),
-      vestibularId: d.vestibularId || null,
+      // a banca (o quadrado da galeria) e a etapa; o exame do desempenho vem da banca
+      bancaId: banca?.id || null,
+      etapaId: etapa?.id || null,
+      vestibularId: banca ? banca.vestibularId : d.vestibularId || null,
       ano: d.ano === "" || d.ano == null ? null : Number(d.ano),
       descricao: String(d.descricao || "").trim().slice(0, 500),
       programaIds: [...new Set((d.programaIds || []).filter((x) => typeof x === "string" && x))], // jornadas; vazio = todos
       publicado: d.publicado !== false,
     };
     if (!r.titulo) erros.titulo = "Dê um nome à prova, como “ENEM 2018 · Dia 2 · Prova verde”.";
-    if (r.vestibularId && !ind.vestibular(r.vestibularId)) erros.vestibularId = "Vestibular inválido.";
+    if (r.vestibularId && !ind.vestibular(r.vestibularId)) {
+      if (banca) r.vestibularId = null; // exame da banca fora do catálogo: a prova segue pela banca
+      else erros.vestibularId = "Vestibular inválido.";
+    }
     if (r.ano != null && (!Number.isInteger(r.ano) || r.ano < 1990 || r.ano > 2100)) erros.ano = "Ano inválido.";
     if (Object.keys(erros).length) throw new ErroValidacao(erros);
     return r;
