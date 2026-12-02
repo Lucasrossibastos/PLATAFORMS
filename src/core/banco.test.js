@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { estruturaInicial, indiceEstrutura } from "./estrutura.js";
 import {
-  contarFiltros, desempenhoBanco, FILTROS_VAZIOS, filtrarQuestoes, fmtSegundos, mudarCascata, normalizar, opcoesEmCascata, ordenarQuestoes, paginar, podarCascata, textoDoHtml,
+  contarFiltros, contarPessoais, desempenhoBanco, FILTROS_VAZIOS, filtrarQuestoes, fmtSegundos, mudarCascata, normalizar, opcoesEmCascata, ordenarQuestoes,
+  paginaDoIndice, paginar, podarCascata, resumoGabarito, situacaoQuestao, textoDoHtml,
 } from "./banco.js";
 import { QUESTOES_TESTE } from "../data/bancoTeste.js";
 
@@ -59,6 +60,38 @@ describe("filtros do banco", () => {
   it("conta os filtros ativos", () => {
     expect(contarFiltros(f({ materias: ["fisica"], anos: [2024, 2023], texto: " x " }))).toBe(4);
     expect(contarFiltros(FILTROS_VAZIOS)).toBe(0);
+  });
+});
+
+describe("gabarito das questões", () => {
+  const estado = {
+    salvas: { b: "2026-11-30" },
+    respostas: { a: { acertou: true, alternativa: "C" }, c: { acertou: false, alternativa: "A" } },
+  };
+  const lista = [{ id: "c" }, { id: "a" }, { id: "b" }];
+
+  it("diz a situação de cada questão com a letra marcada", () => {
+    expect(situacaoQuestao(estado, "a")).toEqual({ situacao: "certa", letra: "C" });
+    expect(situacaoQuestao(estado, "c")).toEqual({ situacao: "errada", letra: "A" });
+    expect(situacaoQuestao(estado, "b")).toEqual({ situacao: "branco", letra: null });
+    expect(situacaoQuestao(undefined, "a").situacao).toBe("branco");
+  });
+
+  it("numera na ordem da lista e conta certas, erradas e em branco", () => {
+    const r = resumoGabarito(lista, estado);
+    expect(r.itens.map((x) => [x.numero, x.id, x.situacao, x.letra])).toEqual([[1, "c", "errada", "A"], [2, "a", "certa", "C"], [3, "b", "branco", null]]);
+    expect([r.certas, r.erradas, r.branco]).toEqual([1, 1, 1]);
+    expect(resumoGabarito([], estado)).toMatchObject({ itens: [], certas: 0, erradas: 0, branco: 0 });
+  });
+
+  it("acha a página de cada posição da lista", () => {
+    expect([0, 9, 10, 19, 20].map((i) => paginaDoIndice(i, 10))).toEqual([1, 1, 2, 2, 3]);
+    expect(paginaDoIndice(-1, 10)).toBe(1);
+  });
+
+  it("conta o que cada filtro pessoal traria", () => {
+    expect(contarPessoais(lista, estado)).toEqual({ naoRespondidas: 1, salvas: 1, acertei: 1, errei: 1 });
+    expect(contarPessoais(lista, {})).toEqual({ naoRespondidas: 3, salvas: 0, acertei: 0, errei: 0 });
   });
 });
 

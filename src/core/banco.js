@@ -109,6 +109,29 @@ export function paginar(lista, pagina, porPagina) {
   return { itens: lista.slice((atual - 1) * porPagina, atual * porPagina), pagina: atual, paginas, total: lista.length };
 }
 
+/* Gabarito das questões encontradas: um item por questão, na ordem da lista.
+   "branco" = sem resposta; "certa"/"errada" com a letra que o aluno marcou da
+   última vez (a certa de quem errou só aparece ao responder: não estraga o
+   "responder de novo"). */
+export function situacaoQuestao(estado, questaoId) {
+  const r = estado?.respostas?.[questaoId];
+  if (!r) return { situacao: "branco", letra: null };
+  return { situacao: r.acertou ? "certa" : "errada", letra: r.alternativa || null };
+}
+
+export function resumoGabarito(questoes, estado) {
+  const itens = questoes.map((q, i) => ({ id: q.id, numero: i + 1, ...situacaoQuestao(estado, q.id) }));
+  const conta = (s) => itens.filter((x) => x.situacao === s).length;
+  return { itens, certas: conta("certa"), erradas: conta("errada"), branco: conta("branco") };
+}
+
+// em que página da lista está a questão de posição `indice` (0, 1, 2…)
+export const paginaDoIndice = (indice, porPagina) => Math.floor(Math.max(0, indice) / porPagina) + 1;
+
+// quantas questões do banco cada filtro pessoal traria sozinho
+export const contarPessoais = (questoes, estado) =>
+  Object.fromEntries(FILTROS_PESSOAIS.map((p) => [p.id, filtrarQuestoes(questoes, { pessoais: [p.id] }, estado).length]));
+
 export const contarFiltros = (f) => ["materias", "topicos", "subtopicos", "dificuldades", "vestibulares", "anos", "pessoais"].reduce((x, k) => x + (f[k]?.length || 0), 0) + (String(f.texto || "").trim() ? 1 : 0);
 
 /* Desempenho no banco: total, acerto, tempo e cortes por matéria,

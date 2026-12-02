@@ -63,7 +63,7 @@ export function QuestaoCartao({ questao: q, estado, alunoId, numero }) {
   };
 
   return (
-    <article className="questao" style={{ "--cor": cor }} ref={crono.ref} aria-labelledby={`q-${q.id}`}>
+    <article className="questao" id={`questao-${q.id}`} tabIndex={-1} style={{ "--cor": cor }} ref={crono.ref} aria-labelledby={`q-${q.id}`}>
       <header className="questao-topo">
         <h3 id={`q-${q.id}`}>{numero != null && <span className="questao-num num">{numero}</span>}{cabecalho.join(" | ")}</h3>
         <button type="button" className="questao-salvar" aria-pressed={salva} aria-label={salva ? T.salva : T.salvar} title={salva ? T.salva : T.salvar}

@@ -15,7 +15,7 @@ export const TEXTOS_BANCO = {
     desafio: "Como é o meu desafio?",
     preferencias: "Preferências",
     disciplina: "Disciplina", topico: "Tópico", assunto: "Assunto",
-    dificuldade: "Dificuldade", instituicao: "Instituição", ano: "Ano de prova",
+    dificuldade: "Dificuldade", instituicao: "Instituição",
     busca: "Busca no enunciado", buscaDica: "Ex.: velocidade média",
     pessoais: "Filtros pessoais",
     todas: "Todas", todos: "Todos",
@@ -24,7 +24,17 @@ export const TEXTOS_BANCO = {
   resultados: {
     encontradas: (n) => (n === 1 ? "1 questão encontrada" : `${n} questões encontradas`),
     vazio: { titulo: "Nenhuma questão com esses filtros", texto: "Tire algum filtro ou redefina tudo." },
-    padrao: "Padrão", dividido: "Dividido", emBreve: "em breve", porPagina: "Por página",
+    padrao: "Padrão", dividido: "Dividido", porPagina: "Por página",
+    divididoDica: "Duas questões lado a lado, como no caderno da prova",
+  },
+  gabarito: {
+    titulo: "Gabarito das questões",
+    certas: (n) => (n === 1 ? "certa" : "certas"),
+    erradas: (n) => (n === 1 ? "errada" : "erradas"),
+    branco: "em branco",
+    recolher: "Recolher", mostrar: "Mostrar",
+    rotulo: ({ numero, situacao, letra }) => (situacao === "branco" ? `Questão ${numero}: em branco`
+      : `Questão ${numero}: ${situacao === "certa" ? "acertou" : "errou"}, marcou ${letra}`),
   },
   questao: {
     teste: "Questão de teste",
